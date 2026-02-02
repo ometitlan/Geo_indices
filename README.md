@@ -632,6 +632,14 @@ pytest tests/ -v --cov=models --cov=utils
 # Test específico de invariancia
 pytest tests/test_model.py::test_permutation_invariance -v
 ```
+## Autoría
+
+### Autores principales
+- Leonardo Jiménez Martínez (metamatematico) — mantenedor principal  
+  Correos: leonsinmiedo@gmail.com, leonardoj@ciencias.unam.mx
+
+### Contribuidores
+- Mario Mercado Sánchez 
 
 ---
 
