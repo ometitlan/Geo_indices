@@ -637,7 +637,7 @@ pytest tests/test_model.py::test_permutation_invariance -v
 ### Autores principales
 - Leonardo Jiménez Martínez (metamatematico) — mantenedor principal  
   Correos: leonsinmiedo@gmail.com, leonardoj@ciencias.unam.mx
-- Mario Mercado Sánchez  (yoyotl)
+- Mario Mercado Sánchez  (ometitlan)
   Correo: ometitlan@gmail.com
 
 
