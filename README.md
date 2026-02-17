@@ -9,49 +9,35 @@ Sistema de **Unmixing Espectral Débilmente Supervisado** para clasificación de
 ### Características Principales
 
 - **Supervisión débil**: Solo requiere proporciones de clases, no etiquetas pixel-level
-- **Arquitectura DeepSet**: Invariante a permutaciones, procesa bags de tamaño variable
-- **Multi-sensor**: Integra datos de Sentinel-2, NAIP, NLCD y opcionalmente Landsat
-- **4 clases de cobertura**: Vegetación, Suelo, Agua, Urbano
+- **DINOv2 + DeepSet**: Backbone DINOv2 ViT-B/14 (frozen) + MLP entrenado con solo 371K parámetros
+- **Datos de Google Earth Engine**: NAIP (1m, RGBI) + NLCD (30m, cobertura terrestre)
+- **4 clases de cobertura**: Vegetación, Suelo, Agua, Urbano (remapeadas de ~20 clases NLCD)
+- **Alineación NAIP-first**: Chips de 224×224 px con 100% de cobertura NAIP/NLCD
 
 ---
 
 ## Fuentes de Datos
 
-El sistema utiliza **4 fuentes de datos** complementarias para clasificación y validación de coberturas en USA:
+Todos los datos se descargan desde [Google Earth Engine (GEE)](https://earthengine.google.com/), que provee acceso programático a petabytes de datos geoespaciales. Actualmente el pipeline usa **2 fuentes principales**:
 
-| Fuente | Resolución | Propósito | Proveedor |
-|--------|------------|-----------|-----------|
-| **Sentinel-2** | 10m | Entrada principal multiespectral | Copernicus |
-| **NAIP** | 1m | Referencia visual alta resolución | USGS |
-| **NLCD** | 30m | Etiquetas categóricas (ground truth) | MRLC |
-| **Landsat** | 30m | Opcional - análisis multitemporal | USGS |
+| Fuente | Resolución | Propósito | Disponible en GEE |
+|--------|------------|-----------|-------------------|
+| **NAIP** | 1m | Entrada al modelo (imágenes RGBI) | `USDA/NAIP/DOQQ` |
+| **NLCD** | 30m | Etiquetas de cobertura (ground truth) | `USGS/NLCD_RELEASES/2021_REL/NLCD` |
 
-### 1. Sentinel-2 (Entrada Principal)
+### 1. NAIP (Entrada Principal)
 
-- **Qué es**: Productos Sentinel-2 Level-2A (Surface Reflectance, 10-20m)
-- **Para qué**: Imagen base multiespectral para el modelo (features de entrada)
-- **Bandas utilizadas**: B02 (Azul), B03 (Verde), B04 (Rojo), B08 (NIR)
-- **Fuente**: [Copernicus Data Space](https://dataspace.copernicus.eu/)
-
-### 2. NAIP (Referencia de Alta Resolución)
-
-- **Qué es**: Imágenes NAIP (National Agriculture Imagery Program) de 1m
-- **Para qué**: Verdad visual de alta resolución para fotointerpretación
+- **Qué es**: Imágenes NAIP (National Agriculture Imagery Program) de 1m de resolución
+- **Para qué**: Imagen de entrada al modelo DINOv2. Cada chip de 224×224 px cubre **224m × 224m** de terreno real
 - **Bandas**: RGBI (4 bandas: Rojo, Verde, Azul, Infrarrojo cercano)
-- **Fuente**: [USGS EarthExplorer](https://earthexplorer.usgs.gov/)
+- **Fuente**: [Google Earth Engine](https://earthengine.google.com/) — colección `USDA/NAIP/DOQQ`
 
-### 3. NLCD (Etiquetas para Validación)
+### 2. NLCD (Ground Truth)
 
 - **Qué es**: Capa NLCD Land Cover (30m) del año 2021
-- **Para qué**: Etiquetas categóricas para evaluación cuantitativa (ground truth)
-- **Clases**: 16 clases NLCD mapeadas a 4 clases HACK
-- **Fuente**: [MRLC](https://www.mrlc.gov/data)
-
-### 4. Landsat (Opcional)
-
-- **Qué es**: Escenas Landsat 8/9 Level-2 (Surface Reflectance, 30m)
-- **Para qué**: Serie temporal larga para análisis multitemporal
-- **Fuente**: [USGS EarthExplorer](https://earthexplorer.usgs.gov/)
+- **Para qué**: Proporciones de cobertura como etiquetas de supervisión débil
+- **Resolución nativa**: 30m/px — cada píxel NLCD cubre un bloque de 30m × 30m
+- **Fuente**: [Google Earth Engine](https://earthengine.google.com/) — colección `USGS/NLCD_RELEASES/2021_REL/NLCD`
 
 ---
 
@@ -120,23 +106,20 @@ python scripts/evaluate.py
 ```
 hack_spectral_unmixing/
 ├── data/
-│   ├── raw/
-│   │   ├── sentinel2/      # Imágenes Sentinel-2 L2A
-│   │   ├── naip/           # Imágenes NAIP (1m)
-│   │   ├── nlcd/           # NLCD Land Cover (30m)
-│   │   └── landsat/        # Landsat 8/9 (opcional)
-│   └── processed/          # Bags procesados (.npz)
+│   └── raw/                # Datos crudos NAIP + NLCD (5 regiones originales)
 │
 ├── models/
-│   └── deepset.py          # Arquitectura DeepSet
+│   ├── dinov2_deepset.py   # Arquitectura DINOv2 + DeepSet + HybridLoss
+│   └── deepset.py          # Arquitectura DeepSet original (legacy)
 │
 ├── scripts/
+│   ├── reprocesar_embonado.py        # Preprocesamiento v4: NAIP-first 224×224
+│   ├── generar_csv_database.py       # Genera database.csv con metadatos
+│   ├── entrenar_v4.py                # Entrenamiento v4 (actual)
+│   ├── entrenar_v3.py                # Entrenamiento v3 (referencia)
 │   ├── download_sentinel2_odata.py   # Descarga Sentinel-2
 │   ├── download_usgs_data.py         # Descarga NAIP/Landsat
-│   ├── prepare_dataset.py            # Extrae bags
-│   ├── train.py                      # Entrenamiento
-│   ├── evaluate.py                   # Evaluación
-│   └── inference.py                  # Predicción
+│   └── prepare_dataset.py            # Extrae bags (legacy)
 │
 ├── configs/
 │   └── config.yaml         # Configuración del modelo
@@ -150,97 +133,146 @@ hack_spectral_unmixing/
 │   └── 01_demo_synthetic.ipynb  # Demo interactiva
 │
 ├── setup_databases.py      # Script maestro de descarga
-├── download_all_data.py    # Descarga unificada (4 fuentes)
 ├── check_integration.py    # Verificador del sistema
 └── requirements.txt
 ```
 
 ---
 
-## Arquitectura DeepSet
+## Arquitectura: DINOv2 + DeepSet
 
-El modelo DeepSet es **invariante a permutaciones**, ideal para procesar conjuntos de patches:
+El modelo combina **DINOv2 ViT-B/14** (backbone de visión preentrenado por Meta) con una arquitectura **DeepSet** invariante a permutaciones:
 
 ```
 f(X) = ρ(⊕ᵢ φ(xᵢ))
 
 Donde:
-  φ (phi)  : Feature Extractor (ResNet18) - extrae features de cada patch
-  ⊕        : Agregación simétrica (mean/sum/max/attention)
-  ρ (rho)  : Global Processor (MLP) - predice proporciones
+  φ (phi)  : DINOv2 ViT-B/14 (frozen) - extrae features de 768 dimensiones
+  ⊕        : Mean pooling (agregación simétrica)
+  ρ (rho)  : MLP (768 → 384 → 192 → 4) + Softmax
 ```
 
-### Flujo de Datos
+### Flujo de Datos (v4)
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│  ENTRADA: Bag de N patches NAIP (32×32, 4 bandas RGBI)     │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  φ (Feature Extraction)                                     │
-│  ├─ Patch 1 → ResNet18 → 512-dim vector                    │
-│  ├─ Patch 2 → ResNet18 → 512-dim vector                    │
-│  └─ Patch N → ResNet18 → 512-dim vector                    │
-│                                                             │
-│  ⊕ (Agregación)                                            │
-│  └─ Mean pooling → 512-dim aggregated vector               │
-│                                                             │
-│  ρ (Global Processor)                                       │
-│  └─ MLP → [p_veg, p_suelo, p_agua, p_urbano]              │
-│                                                             │
-├─────────────────────────────────────────────────────────────┤
-│  SALIDA: Proporciones predichas (suma = 1.0)               │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│  ENTRADA: Chip NAIP 224×224 px, 4 bandas (R, G, B, NIR)     │
+├──────────────────────────────────────────────────────────────┤
+│                                                              │
+│  Channel Adapter (1×1 Conv)                                  │
+│  └─ 4 canales (RGBI) → 3 canales (RGB para DINOv2)         │
+│                                                              │
+│  φ (DINOv2 ViT-B/14, frozen)                                │
+│  └─ 224×224 → 256 patch tokens × 768-dim + CLS token        │
+│                                                              │
+│  ⊕ (Mean Pooling)                                           │
+│  └─ 256 tokens → 1 vector de 768 dimensiones                │
+│                                                              │
+│  ρ (MLP + Softmax)                                           │
+│  └─ 768 → 384 → 192 → 4 proporciones                       │
+│                                                              │
+├──────────────────────────────────────────────────────────────┤
+│  SALIDA: [p_vegetación, p_suelo, p_agua, p_urbano]          │
+│          (suma = 1.0)                                        │
+└──────────────────────────────────────────────────────────────┘
 ```
+
+### Detalles del modelo
+
+- **DINOv2 frozen**: 86.6M parámetros congelados, solo se entrenan 371K parámetros del MLP
+- **Loss híbrida**: `0.3 × KL_divergence + 0.7 × RMSE`
+- **Mixed precision (AMP)**: Permite entrenar en GPUs con 4GB de VRAM (RTX 3050)
 
 ---
 
-## Mapeo de Clases
+## Mapeo de Clases: De 20 a 4
 
-| Clase HACK | Índice | Códigos NLCD | Descripción |
-|------------|--------|--------------|-------------|
-| **Vegetación** | 0 | 41-43, 52, 71, 81-82 | Bosques, arbustos, cultivos, pasto |
+### ¿Por qué 4 clases y no las 20 originales de NLCD?
+
+NLCD tiene ~20 categorías de cobertura terrestre (11=Agua, 21-24=Desarrollado, 31=Suelo desnudo, 41-43=Bosques, 52=Arbustos, 71=Pastizales, 81-82=Cultivos, 90/95=Humedales). Usamos **4 clases** por tres razones:
+
+1. **Resolución efectiva**: A 1m/px con chips de 224×224, la mayoría de los píxeles son mezclas. Distinguir 20 clases con proporciones subpixel requeriría mucha más supervisión
+2. **Agrupación natural**: Las 20 clases NLCD se agrupan lógicamente en 4 macro-clases que capturan los ejes principales de variación de cobertura terrestre
+3. **Estabilidad del entrenamiento**: Con supervisión débil (solo proporciones, no etiquetas por píxel), menos clases produce gradientes más estables y convergencia más rápida
+
+### Tabla de remapeo
+
+| Clase HACK | Índice | Códigos NLCD originales | Descripción |
+|------------|--------|------------------------|-------------|
+| **Vegetación** | 0 | 41, 42, 43, 52, 71, 81, 82, 90, 95 | Bosques, arbustos, cultivos, pasto, humedales |
 | **Suelo** | 1 | 31 | Terreno desnudo, rocas |
-| **Agua** | 2 | 11 | Agua abierta, ríos, lagos |
-| **Urbano** | 3 | 21-24 | Estructuras, carreteras, áreas desarrolladas |
+| **Agua** | 2 | 11, 12 | Agua abierta, hielo/nieve |
+| **Urbano** | 3 | 21, 22, 23, 24 | Desarrollado (baja, media, alta intensidad) |
+
+Los píxeles NLCD que no caen en ninguna de estas categorías se ignoran durante el preprocesamiento.
 
 ---
 
-## Configuración
+## Problema de Alineación Espacial y su Solución
 
-El archivo `configs/config.yaml` controla todos los parámetros:
+### El problema (v1-v3)
 
-```yaml
-# Modelo
-model:
-  backbone: "resnet18"      # resnet18, resnet34, resnet50, dinov2
-  pretrained: true
-  aggregation: "mean"       # mean, sum, max, attention
-  feature_dim: 512
+En las versiones anteriores existía un **desajuste espacial crítico** entre las imágenes NAIP y las etiquetas NLCD:
 
-# Entrenamiento
-training:
-  epochs: 100
-  batch_size: 32
-  lr: 0.001
-  loss:
-    type: "hybrid"          # hybrid = α*KL + (1-α)*RMSE
-    alpha: 0.3
+```
+NLCD: bloques de 16×16 px @ 30m = 480m × 480m (proporciones de referencia)
+NAIP: parches de 32×32 px @ 1m  =  32m × 32m  (entrada al modelo)
+```
 
-# Datos
-data:
-  sentinel2:
-    resolution: 10
-    bands: ["B02", "B03", "B04", "B08"]
-  naip:
-    resolution: 1
-    bands: 4
-  nlcd:
-    resolution: 30
-    year: 2021
-  landsat:                  # Opcional
-    resolution: 30
-    bands: ["B2", "B3", "B4", "B5"]
+El parche NAIP cubría solo **0.4%** del área del bloque NLCD correspondiente. El modelo intentaba predecir proporciones de un área de 480m mirando solo 32m de imagen — como intentar adivinar el contenido de una habitación mirando por una cerradura.
+
+### La solución (v4): Alineación NAIP-first
+
+En v4 invertimos la lógica: en vez de partir del grid NLCD, **partimos del grid NAIP**:
+
+1. **Generar chips desde NAIP**: Dividir la imagen NAIP en chips de **224×224 px** (= 224m × 224m a 1m/px)
+2. **Calcular proporciones por intersección espacial**: Para cada chip NAIP, encontrar todos los píxeles NLCD que intersectan su footprint geográfico y calcular proporciones **ponderadas por área** de intersección
+3. **Entrada nativa a DINOv2**: 224×224 px es casi exactamente el tamaño que espera DINOv2 (224×224), eliminando el upscaling artificial de 7x que se hacía antes
+
+```
+Antes (v3):  NAIP 32×32 → upscale 7x → DINOv2 224×224  (0.4% cobertura)
+Ahora (v4):  NAIP 224×224 → resize 1.0x → DINOv2 224×224 (100% cobertura)
+```
+
+### Resultado
+
+| Métrica | v3 (32×32, 0.4%) | v4 (224×224, 100%) |
+|---------|-------------------|---------------------|
+| Cobertura NAIP/NLCD | 0.4% | **100%** |
+| Upscale a DINOv2 | 7x artificial | **~1x nativo** |
+| Val R² | 0.7983 | **0.9283+** |
+| Regiones | 16 | 12 (con más datos por región) |
+| Chips totales | 108K | **397K** |
+
+---
+
+## Configuración (v4)
+
+La configuración del entrenamiento está en `scripts/entrenar_v4.py`:
+
+```python
+CONFIG = {
+    # Modelo
+    'dinov2_model': 'dinov2_vitb14',    # Backbone DINOv2 ViT-B/14
+    'freeze_backbone': True,             # Solo entrena el MLP head
+    'input_channels': 4,                 # NAIP: R, G, B, NIR
+    'feature_dim': 768,                  # Dimensión de features DINOv2
+    'hidden_dims': [384, 192],           # Capas ocultas del MLP
+    'num_classes': 4,                    # Vegetación, Suelo, Agua, Urbano
+    'aggregation': 'mean',               # Mean pooling
+
+    # Entrenamiento (RTX 3050 4GB)
+    'batch_size': 16,
+    'epochs': 50,
+    'lr': 5e-4,
+    'use_amp': True,                     # Mixed precision
+    'loss_alpha': 0.3,                   # 0.3*KL + 0.7*RMSE
+
+    # Early stopping
+    'patience': 10,
+    'lr_patience': 5,
+    'lr_factor': 0.5,
+}
 ```
 
 ---
@@ -383,16 +415,15 @@ print(f"Mejor R²: {checkpoint.get('best_val_r2', 'N/A'):.4f}")
 
 ### Formato de Entrada
 
-El modelo espera **patches de 32×32 píxeles** con la siguiente estructura:
+El modelo espera **chips de 224×224 píxeles** con la siguiente estructura:
 
 ```python
 # Entrada: Tensor de shape (batch_size, num_instances, channels, height, width)
-# Para NAIP:  (B, N, 4, 32, 32) - 4 canales: R, G, B, NIR
-# Para Sentinel-2: (B, N, 6, 32, 32) - 6 canales: B02, B03, B04, B08, B11, B12
+# Para NAIP:  (B, N, 4, 224, 224) - 4 canales: R, G, B, NIR
 
-# Valores normalizados entre 0 y 1
-patches = torch.FloatTensor(batch_size, num_instances, 4, 32, 32)
-patches = patches / 255.0  # Si los valores están en rango [0, 255]
+# Valores normalizados entre 0 y 1 (los datos .npy están en uint8 0-255)
+patches = torch.FloatTensor(batch_size, num_instances, 4, 224, 224)
+patches = patches / 255.0
 
 # Máscara indicando patches válidos (1=válido, 0=padding)
 mask = torch.ones(batch_size, num_instances)
@@ -410,7 +441,7 @@ def predict_proportions(model, patches, device):
 
     Args:
         model: Modelo DINOv2-DeepSet cargado
-        patches: numpy array de shape (N, channels, 32, 32) o (channels, 32, 32)
+        patches: numpy array de shape (N, channels, 224, 224) o (channels, 224, 224)
         device: torch.device
 
     Returns:
@@ -439,7 +470,7 @@ def predict_proportions(model, patches, device):
     return proportions.cpu().numpy()
 
 # Ejemplo de uso
-patch = np.random.rand(4, 32, 32).astype(np.float32)  # NAIP patch simulado
+patch = np.random.rand(4, 224, 224).astype(np.float32)  # NAIP chip simulado
 result = predict_proportions(model, patch, DEVICE)
 print(f"Proporciones: Veg={result[0,0]:.2f}, Suelo={result[0,1]:.2f}, "
       f"Agua={result[0,2]:.2f}, Urbano={result[0,3]:.2f}")
@@ -452,14 +483,14 @@ import rasterio
 from rasterio.windows import Window
 import numpy as np
 
-def predict_image(model, image_path, patch_size=32, device='cuda'):
+def predict_image(model, image_path, patch_size=224, device='cuda'):
     """
     Genera mapa de proporciones para una imagen GeoTIFF completa.
 
     Args:
         model: Modelo cargado
-        image_path: Ruta al archivo GeoTIFF (NAIP o Sentinel-2)
-        patch_size: Tamaño de patch (default: 32)
+        image_path: Ruta al archivo GeoTIFF (NAIP)
+        patch_size: Tamaño de chip (default: 224)
         device: Dispositivo de cómputo
 
     Returns:
@@ -562,38 +593,46 @@ print(f"Mejor R²: {checkpoint['best_val_r2']:.4f}")
 print(f"Keys disponibles: {checkpoint.keys()}")
 ```
 
-### Escalas Multi-Escala
+### Datos de entrenamiento
 
-Si el modelo fue entrenado con datos multi-escala (NAIP), los patches representan:
+Los datos v4 están en `E:\Nuvopreprocesamiento_de_embonamiento\`:
 
-| Escala | Factor | Área Cubierta | Resolución Efectiva |
-|--------|--------|---------------|---------------------|
-| `fine` | 1x | 32m × 32m | 1m/px |
-| `medium` | 2x | 64m × 64m | 2m/px |
-| `coarse` | 4x | 128m × 128m | 4m/px |
+| Archivo | Shape | Descripción |
+|---------|-------|-------------|
+| `train_patches.npy` | (294,674, 4, 224, 224) uint8 | Chips NAIP de entrenamiento |
+| `train_proportions.npy` | (294,674, 4) float32 | Proporciones NLCD |
+| `val_patches.npy` | (52,001, 4, 224, 224) uint8 | Chips de validación |
+| `val_proportions.npy` | (52,001, 4) float32 | Proporciones de validación |
+| `test_patches.npy` | (51,094, 4, 224, 224) uint8 | Test (New Orleans, independiente) |
+| `test_proportions.npy` | (51,094, 4) float32 | Proporciones de test |
 
-Todos los patches tienen tamaño 32×32 píxeles, pero cubren diferentes áreas geográficas.
+Cada chip cubre **224m × 224m** de terreno real a 1m/px.
 
 ---
 
-## Resultados Esperados
+## Resultados
 
-### Métricas de Entrenamiento
+### Progreso histórico
 
-| Métrica | Objetivo | Excelente |
-|---------|----------|-----------|
-| Val R² | > 0.80 | > 0.90 |
-| Val RMSE | < 0.15 | < 0.10 |
-| Test R² | > 0.78 | > 0.88 |
+| Versión | Datos | Val R² | Val RMSE | Notas |
+|---------|-------|--------|----------|-------|
+| v3 | 108K chips 32×32 (16 regiones) | 0.7983 | ~0.15 | DINOv2 frozen, 0.4% cobertura |
+| **v4** | **397K chips 224×224 (12 regiones)** | **0.9283+** | **0.0965** | **NAIP-first, 100% cobertura** |
 
-### Performance por Clase
+### v4 — Entrenamiento en curso
 
-```
-Vegetación: R² = 0.88, RMSE = 0.10
-Suelo:      R² = 0.84, RMSE = 0.12
-Agua:       R² = 0.90, RMSE = 0.08
-Urbano:     R² = 0.82, RMSE = 0.14
-```
+| Época | Train Loss | Val Loss | Val R² | Val RMSE |
+|-------|-----------|----------|--------|----------|
+| 1 | 0.1170 | 0.1015 | 0.9107 | 0.1077 |
+| 2 | 0.1041 | 0.0970 | 0.9154 | 0.1048 |
+| 3 | 0.1002 | 0.0924 | 0.9213 | 0.1011 |
+| 4 | 0.0975 | 0.0908 | 0.9234 | 0.0997 |
+| 5 | 0.0955 | 0.0895 | 0.9251 | 0.0986 |
+| 6 | 0.0941 | 0.0896 | 0.9252 | 0.0986 |
+| 7 | 0.0929 | 0.0878 | 0.9272 | 0.0972 |
+| 8 | 0.0919 | 0.0871 | **0.9283** | **0.0965** |
+
+El gap train-val se reduce con cada época (0.0155 → 0.0048), sin signos de overfitting.
 
 ---
 
@@ -645,10 +684,11 @@ pytest tests/test_model.py::test_permutation_invariance -v
 
 ## Referencias
 
+- **DINOv2**: Oquab et al. (2023) - "DINOv2: Learning Robust Visual Features without Supervision" ([arXiv:2304.07193](https://arxiv.org/abs/2304.07193))
 - **DeepSet**: Zaheer et al. (2017) - "Deep Sets" ([arXiv:1703.06114](https://arxiv.org/abs/1703.06114))
 - **NLCD**: [USGS National Land Cover Database](https://www.usgs.gov/centers/eros/science/national-land-cover-database)
-- **Sentinel-2**: [ESA Sentinel-2 Mission](https://sentinels.copernicus.eu/web/sentinel/missions/sentinel-2)
 - **NAIP**: [USDA NAIP Imagery](https://naip-usdaonline.hub.arcgis.com/)
+- **Google Earth Engine**: [earthengine.google.com](https://earthengine.google.com/)
 
 ---
 
