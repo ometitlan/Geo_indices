@@ -1,0 +1,72 @@
+schema_version: 1
+scope: Curated metrics only; full experiment artifacts remain local.
+
+dataset_snapshots:
+  e2_reference_78regions:
+    regions: 78
+    chips: 11429
+    purpose: Five-fold geographic architecture comparisons
+  e2_expanded_v3:
+    regions: 485
+    v3_regions: 360
+    chips: 24785
+    classes:
+      - tree
+      - low_vegetation
+      - crop
+      - barren
+      - water
+      - urban
+    purpose: Expanded geographic training and exploratory holdout
+
+experiments:
+  - name: e2_6class_token_groupkfold_v1
+    dataset: e2_reference_78regions
+    protocol: 5-fold geographic OOF
+    metrics:
+      mae: 0.0643481426
+      rmse: 0.18209109
+      macro_pearson: 0.7886498258
+      dominant_accuracy: 0.8131070085
+      mixed_chip_mae: 0.1122054412
+
+  - name: e2_6class_token_global_gate_pooler_e50
+    dataset: e2_reference_78regions
+    protocol: 5-fold geographic OOF
+    metrics:
+      mae: 0.06262
+      rmse: 0.18231
+      macro_pearson: 0.79075
+      mixed_chip_mae: 0.11477
+
+  - name: e2_split_attention_6class_region801010_seed42_50ep
+    dataset: e2_expanded_v3
+    protocol: geographic 80/10/10, seed 42
+    selected_epoch: 20
+    validation:
+      mae: 0.0422368139
+      rmse: 0.1503149107
+      macro_pearson: 0.9031433891
+      dominant_accuracy: 0.8960456584
+    exploratory_test:
+      mae: 0.0503229126
+      rmse: 0.1496134294
+      macro_pearson: 0.903262482
+      dominant_accuracy: 0.8553157474
+
+  - name: e2_dinov3_lastblock_6class_region801010_seed42_100ep_restart
+    dataset: e2_expanded_v3
+    protocol: geographic 80/10/10, seed 42
+    selected_epoch: 10
+    validation:
+      mae: 0.0413438352
+      rmse: 0.1517167455
+      macro_pearson: 0.9009407249
+      dominant_accuracy: 0.8948226661
+    exploratory_test:
+      mae: 0.0454863542
+      rmse: 0.1428773222
+      macro_pearson: 0.9115086971
+      dominant_accuracy: 0.8649080735
+
+caveat: Expanded-dataset test metrics are exploratory and already consumed. Final claims require repeated geographic validation and a new untouched holdout.

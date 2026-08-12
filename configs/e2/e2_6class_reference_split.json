@@ -1,0 +1,24 @@
+{
+  "name": "e2_6class_reference_geographic_split",
+  "status": "test_consumed_exploratory_holdout",
+  "validation_regions": [
+    "soil_bingham_mine_ut",
+    "soil_red_desert_wy",
+    "urban_boston_ma",
+    "urban_salt_lake_city_ut",
+    "vegetation_north_dakota_cropland",
+    "vegetation_oregon_forest",
+    "water_great_salt_lake_ut",
+    "water_lake_pontchartrain_la"
+  ],
+  "test_regions": [
+    "soil_black_rock_nv",
+    "soil_morenci_mine_az",
+    "urban_las_vegas_nv",
+    "urban_san_francisco_ca",
+    "vegetation_kansas_cropland",
+    "vegetation_vermont_forest",
+    "water_florida_keys_fl",
+    "water_lake_michigan_wi"
+  ]
+}

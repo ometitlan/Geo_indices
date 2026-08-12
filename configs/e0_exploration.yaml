@@ -1,0 +1,49 @@
+# Configuracion sugerida para exploracion E0.
+# No es un pipeline de entrenamiento; es una guia para el notebook inicial.
+
+project:
+  experiment: e0_naip_nlcd_vit_alignment
+  seed: 42
+
+paths:
+  dinov3_vit: models/dinov3/dinov3-ViT-L14-tiny
+  raw_dir: data/raw
+  processed_dir: data/processed
+  outputs_dir: outputs
+
+imagery:
+  naip:
+    expected_bands: [R, G, B, NIR]
+    model_bands: [R, G, B]
+    resolution_m: 1
+  nlcd:
+    resolution_m: 30
+    target_classes:
+      0: vegetation
+      1: soil
+      2: water
+      3: urban
+
+chip:
+  size_px: 224
+  size_m: 224
+  stride_px: 224
+  min_valid_ratio: 0.8
+
+vit:
+  input_size_px: 224
+  patch_size_px: 16
+  grid_tokens: [14, 14]
+  hidden_size: 384
+  register_tokens: 4
+  feature_modes:
+    simple: pooler_output
+    enhanced: pooler_output + spatial_mean + spatial_max + spatial_std
+
+checks:
+  - visualize_naip_rgb
+  - visualize_nlcd_window
+  - verify_chip_bounds
+  - compute_area_weighted_nlcd_proportions
+  - extract_vit_pooler_and_spatial_tokens
+  - plot_vit_token_energy

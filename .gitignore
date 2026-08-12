@@ -1,108 +1,104 @@
-# ============================================================================
-# HACK Spectral Unmixing - .gitignore
-# ============================================================================
-
-# ----------------------------------------------------------------------------
 # Python
-# ----------------------------------------------------------------------------
 __pycache__/
 *.py[cod]
-*$py.class
 *.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
-.installed.cfg
-*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+build/
+dist/
 
-# ----------------------------------------------------------------------------
-# Entornos virtuales
-# ----------------------------------------------------------------------------
-venv/
-ENV/
-env/
+# Environments and local configuration
+.env
+.env.*
+!.env.example
 .venv/
+env/
+venv/
 .conda/
+config_local.*
 
-# ----------------------------------------------------------------------------
-# IDEs y Editores
-# ----------------------------------------------------------------------------
+# Credentials and private keys
+*credential*
+*credentials*
+*secret*
+*.pem
+*.key
+
+# Editors, agents and operating system
 .idea/
 .vscode/
+.agents/
+.codex/
+.DS_Store
+Thumbs.db
+desktop.ini
 *.swp
 *.swo
 *~
-.spyderproject
-.spyproject
-.ropeproject
 
-# ----------------------------------------------------------------------------
-# Jupyter Notebooks
-# ----------------------------------------------------------------------------
+# Jupyter
 .ipynb_checkpoints/
-*.ipynb_checkpoints/
 
-# ----------------------------------------------------------------------------
-# Datos (NO subir datos crudos ni procesados)
-# ----------------------------------------------------------------------------
-data/raw/
-data/processed/
-data/interim/
+# Data remains local. Only its layout documentation is versioned.
+data/**
+!data/
+!data/README.md
+
+# Model weights remain local; small model metadata is versioned.
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.onnx
+
+# Generated arrays, predictions and training logs
+*.npy
+*.npz
+*.jsonl
+*.log
+wandb/
+
+# Outputs remain local. Only stage READMEs and the curated result summary ship.
+outputs/**
+!outputs/
+!outputs/*/
+!outputs/*/README.md
+!outputs/e2/results_summary.yaml
+
+# Geospatial and archive payloads
 *.tif
 *.tiff
 *.img
 *.hdf
+*.hdf5
 *.nc
 *.zip
 *.tar
 *.tar.gz
 *.7z
 
-# Excepcion: mantener estructura de carpetas
-!data/.gitkeep
-!data/raw/.gitkeep
-!data/processed/.gitkeep
+# Papers and generated PDFs remain local.
+docs/**/*.pdf
 
-# ----------------------------------------------------------------------------
-# Checkpoints y Modelos (muy grandes)
-# ----------------------------------------------------------------------------
-checkpoints/
-*.pt
-*.pth
-*.ckpt
-*.h5
-*.hdf5
-*.pkl
-*.pickle
-models/*.pt
-models/*.pth
+# LaTeX build artifacts
+docs/**/*.aux
+docs/**/*.bbl
+docs/**/*.bcf
+docs/**/*.blg
+docs/**/*.fdb_latexmk
+docs/**/*.fls
+docs/**/*.lof
+docs/**/*.lot
+docs/**/*.out
+docs/**/*.run.xml
+docs/**/*.synctex*
+docs/**/*.toc
 
-# Excepcion: ejemplo de modelo pequeno si existe
-!models/example_tiny.pt
-
-# ----------------------------------------------------------------------------
-# Resultados y Outputs
-# ----------------------------------------------------------------------------
-outputs/
-results/
-logs/
-*.log
-wandb/
-
-# ----------------------------------------------------------------------------
-# Archivos temporales
-# ----------------------------------------------------------------------------
+# Temporary files
 *.tmp
 *.temp
 *.bak
@@ -110,49 +106,4 @@ wandb/
 .cache/
 tmp/
 temp/
-
-# ----------------------------------------------------------------------------
-# Credenciales (NUNCA subir)
-# ----------------------------------------------------------------------------
-.env
-.env.*
-*.env
-credentials.json
-secrets.json
-*_credentials*
-*_secrets*
-config_local.yaml
-
-# ----------------------------------------------------------------------------
-# Sistema operativo
-# ----------------------------------------------------------------------------
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-desktop.ini
-
-# ----------------------------------------------------------------------------
-# Excel generados
-# ----------------------------------------------------------------------------
-*.xlsx
-*.xls
-
-# ----------------------------------------------------------------------------
-# Imagenes de visualizacion (regenerables)
-# ----------------------------------------------------------------------------
-*.png
-*.jpg
-*.jpeg
-!docs/img/*.png
-!docs/img/*.jpg
-
-# ----------------------------------------------------------------------------
-# Archivos especificos del proyecto a ignorar
-# ----------------------------------------------------------------------------
 nul
-setup_databases.log
-HACK_Dataset_*.xlsx

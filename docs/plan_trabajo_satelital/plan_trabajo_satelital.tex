@@ -1,0 +1,701 @@
+\documentclass[12pt,letterpaper]{article}
+
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{amsmath,amssymb}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{array}
+\usepackage{longtable}
+
+\geometry{margin=2.4cm}
+\onehalfspacing
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue
+}
+
+\title{\textbf{Aprendizaje débil multiescala para inferencia local en observación de la Tierra}\\
+\large Reorganización estratégica y metodología experimental para proyecto posdoctoral}
+\author{Documento de trabajo para preparación de estancia posdoctoral UNAM}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Propósito del documento}
+
+Este documento reorganiza el plan preliminar de trabajo satelital en una forma más adecuada para discutirlo con posibles personas asesoras en la UNAM. El objetivo es doble:
+
+\begin{enumerate}[leftmargin=*]
+    \item construir un documento completo de trabajo, útil para defender la importancia científica y algorítmica del proyecto;
+    \item preparar la base de una versión breve, más clara y persuasiva, que pueda enviarse a investigadoras e investigadores de geografía, percepción remota, riesgos, agricultura, cambio de cobertura o ciencias de la computación.
+\end{enumerate}
+
+La estrategia central es no presentar el proyecto como una aplicación genérica de inteligencia artificial a imágenes satelitales. La propuesta debe formularse como un problema metodológico recurrente en observación de la Tierra:
+
+\begin{quote}
+\textit{Aprender inferencia local en imágenes de alta resolución cuando la información confiable disponible existe solamente como señal agregada, gruesa, ruidosa o definida en otra escala espacial, temporal o administrativa.}
+\end{quote}
+
+Esta formulación permite conectar la experiencia previa del candidato en aprendizaje por distribuciones, señales agregadas y modelos de inferencia local, con problemas reales de percepción remota.
+
+\section{Diagnóstico del plan preliminar}
+
+El plan preliminar contiene una intuición fuerte: en muchos problemas de teledetección existe una imagen fina con gran riqueza espacial, espectral o temporal, pero la referencia semántica confiable está disponible en una escala más gruesa. Por ejemplo, una imagen aérea de alta resolución puede contener bordes, texturas y estructuras locales, mientras que un producto de cobertura terrestre puede aportar una etiqueta semántica más estable pero en resolución más baja.
+
+El riesgo del documento original es que la contribución algorítmica queda diluida entre bases de datos, aplicaciones posibles y explicaciones generales. Un posible asesor podría leerlo como:
+
+\begin{quote}
+``Se propone usar inteligencia artificial en imágenes satelitales.''
+\end{quote}
+
+Esa lectura es demasiado débil. La lectura que se necesita inducir es:
+
+\begin{quote}
+``Se propone un marco de aprendizaje para casos donde la etiqueta confiable no está en la misma escala que la imagen.''
+\end{quote}
+
+La segunda formulación toca directamente problemas conocidos en percepción remota: desfase espacial, desfase temporal, soporte geográfico, heterogeneidad semántica, validación territorial e integración multifuente.
+
+\section{Tesis central del proyecto}
+
+La tesis central puede formularse así:
+
+\begin{quote}
+\textbf{Este proyecto propone un marco de aprendizaje débil multiescala para transformar señales agregadas ---proporciones, conteos, indicadores continuos, rankings, clases gruesas o mediciones indirectas--- en restricciones de entrenamiento que permitan inducir inferencia local sobre imágenes aéreas y satelitales de mayor resolución.}
+\end{quote}
+
+La contribución no es únicamente producir mapas. La contribución es construir y validar un mecanismo de aprendizaje que permite pasar de una observación agregada a una predicción local, cuidando explícitamente el problema de escala, soporte espacial, incertidumbre y validación.
+
+\section{Formulación general}
+
+Sea $R_i$ una región observada: un pixel grueso, una parcela, un municipio, una cuenca, una zona agrícola o una unidad de reporte. Dentro de esa región existen observaciones locales de mayor resolución:
+
+\[
+X_{ij}, \qquad j=1,\ldots,n_i.
+\]
+
+Cada $X_{ij}$ puede ser un parche de NAIP, Sentinel-2, Sentinel-1, Landsat, Planet u otra fuente. El modelo produce una predicción local:
+
+\[
+\hat{y}_{ij} = f_\theta(X_{ij}).
+\]
+
+El problema es que normalmente no conocemos la etiqueta fina $y_{ij}$. En cambio, observamos una señal agregada:
+
+\[
+Y_i \approx \mathcal{A}(\hat{y}_{i1},\ldots,\hat{y}_{in_i}),
+\]
+
+donde $\mathcal{A}$ puede representar promedio, suma, proporción, composición, clase dominante, variable continua agregada o ranking.
+
+El entrenamiento consiste en ajustar $\theta$ para que la agregación de las predicciones locales sea consistente con la señal observada:
+
+\[
+\mathcal{L}(\theta)
+=
+D\left(
+Y_i,
+\mathcal{A}\left(f_\theta(X_{i1}),\ldots,f_\theta(X_{in_i})\right)
+\right),
+\]
+
+donde $D$ puede ser una divergencia composicional, una pérdida de regresión, una pérdida de ranking o una combinación de términos estadísticos y físicos.
+
+Esta ecuación resume el aporte algorítmico del proyecto. Permite explicar que el método no depende de un solo sensor ni de una sola aplicación. Lo importante es la estructura común:
+
+\[
+\boxed{
+\text{señal débil agregada}
++
+\text{canal local}
++
+\text{regla de consistencia}
+}
+\]
+
+\section{Traducción al lenguaje de percepción remota}
+
+Para contactar a investigadores de geografía o percepción remota, conviene entrar por problemas que ellos reconocen directamente:
+
+\begin{itemize}[leftmargin=*]
+    \item las imágenes actuales tienen más resolución espacial que muchas etiquetas disponibles;
+    \item las referencias oficiales suelen estar definidas por municipio, parcela, cuenca, pixel grueso o evento;
+    \item las capas pueden estar desfasadas temporalmente respecto de la imagen;
+    \item las clases de cobertura no siempre coinciden entre productos;
+    \item generar máscaras finas manuales es caro y difícil de escalar;
+    \item muchos productos oficiales son útiles, pero no tienen la resolución necesaria para decisiones locales;
+    \item el problema no es solo clasificar, sino reconciliar escalas, fuentes, tiempos y semánticas.
+\end{itemize}
+
+Después de plantear esas dificultades, se introduce la contribución algorítmica:
+
+\begin{quote}
+``Mi propuesta es construir modelos que aprendan desde esas señales imperfectas sin exigir etiquetas finas desde el inicio.''
+\end{quote}
+
+\section{Antecedente metodológico del candidato}
+
+La experiencia previa del candidato debe aparecer como una fortaleza, no como una desviación respecto del área satelital. Una forma estratégica de expresarlo es:
+
+\begin{quote}
+El candidato ha trabajado con modelos de aprendizaje a partir de distribuciones y señales agregadas, donde múltiples observaciones locales deben explicar una etiqueta global de muestra. Esa estructura es análoga al problema de observación de la Tierra: múltiples parches o pixeles finos deben explicar una referencia agregada de cobertura, rendimiento, daño, biomasa o riesgo. La estancia propone transferir, formalizar y validar ese marco en un dominio geoespacial.
+\end{quote}
+
+La clave es no afirmar que ya se domina toda la percepción remota. La posición más sólida es:
+
+\begin{quote}
+\textbf{No se propone reemplazar la experiencia de los grupos de percepción remota, sino aportar una pieza metodológica para un problema que esos grupos enfrentan constantemente: aprender de datos valiosos pero imperfectamente alineados en escala, tiempo y semántica.}
+\end{quote}
+
+\section{Hipótesis}
+
+\begin{quote}
+Es posible entrenar modelos de inferencia espacial local a partir de señales agregadas o gruesas si se formula explícitamente la relación entre predicciones locales y observaciones agregadas mediante operadores diferenciables de agregación, pérdidas composicionales, validación multiescala y comparación contra referencias simples.
+\end{quote}
+
+\section{Objetivo general}
+
+Desarrollar y validar un marco de aprendizaje débil multiescala para inferencia local en imágenes aéreas y satelitales, usando señales agregadas, gruesas o ruidosas como restricciones de entrenamiento.
+
+\section{Objetivos específicos}
+
+\begin{enumerate}[leftmargin=*]
+    \item Formalizar el problema de supervisión agregada en observación de la Tierra.
+    \item Implementar modelos de inferencia local con agregación diferenciable.
+    \item Evaluar el enfoque en un experimento controlado de imagen fina y referencia gruesa.
+    \item Comparar contra referencias ingenuas, índices clásicos y modelos simples.
+    \item Extender el marco a un caso aplicado en México: sequía agrícola, inundación o cambio de cobertura.
+    \item Documentar riesgos de desfase espacial, desfase temporal, fuga de información y validación local.
+    \item Producir código reproducible, artículo científico, reporte técnico y documentación metodológica.
+\end{enumerate}
+
+\section{Bloques comunes de todos los experimentos}
+
+Todos los experimentos deben organizarse con la misma plantilla conceptual:
+
+\subsection*{1. Señal débil o agregada}
+
+Puede ser conteo, proporción, variable continua, ranking, evento reportado o capa oficial.
+
+\subsection*{2. Canal local}
+
+Es la imagen, serie temporal o conjunto de parches sobre los que se quiere aprender detalle espacial.
+
+\subsection*{3. Regla de consistencia}
+
+La predicción local debe poder agregarse para explicar la señal débil. Esta es la restricción que conecta el aprendizaje automático con el problema geográfico.
+
+\section{Comparaciones mínimas}
+
+Cada experimento debe compararse al menos contra:
+
+\begin{itemize}[leftmargin=*]
+    \item una referencia ingenua;
+    \item una referencia tabular o de índices clásicos;
+    \item un modelo simple;
+    \item una versión gruesa reescalada de la capa oficial, si aplica.
+\end{itemize}
+
+La pregunta comparativa fundamental será:
+
+\begin{quote}
+\textit{¿El modelo aprende una estructura local que no estaba ya contenida trivialmente en la referencia gruesa?}
+\end{quote}
+
+\section{Validación mínima}
+
+Para evitar resultados aparentes o mapas visualmente atractivos pero poco confiables, cada experimento debe considerar:
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{split espacial:} entrenar en unas regiones y evaluar en otras;
+    \item \textbf{split temporal:} cuando haya series, entrenar en ciertos años o ciclos y probar en otros;
+    \item \textbf{subset de revisión manual:} pequeño pero cuidadosamente revisado;
+    \item \textbf{métricas agregadas y locales:} no basta reconstruir la señal gruesa; la salida local debe tener sentido geográfico.
+\end{itemize}
+
+\section{Bitácora mínima por experimento}
+
+Para cada corrida se deberá registrar:
+
+\begin{itemize}[leftmargin=*]
+    \item versión de datos y fecha de descarga;
+    \item área, periodo y unidad espacial;
+    \item variable objetivo exacta;
+    \item baseline contra el que se compara;
+    \item métrica principal y resultado;
+    \item observaciones visuales y errores frecuentes.
+\end{itemize}
+
+Esta bitácora es importante porque el proyecto combina datos de distinta resolución, fecha y procedencia. Sin control experimental, los resultados pueden ser difíciles de interpretar.
+
+\section{Experimento E0: NAIP + NLCD}
+
+\subsection*{Pregunta}
+
+¿Se puede usar un mapa grueso de cobertura ya interpretado para guiar una salida local más fina sobre imagen aérea de alta resolución?
+
+\subsection*{Señal, canal y salida}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Señal débil:} clases o proporciones derivadas de NLCD.
+    \item \textbf{Canal local:} imagen NAIP RGB/NIR de alta resolución.
+    \item \textbf{Salida esperada:} refinamiento local de cobertura, clasificación densa por parches o mapas de composición local.
+\end{itemize}
+
+\subsection*{Valor del experimento}
+
+Este experimento es la prueba más directa de la idea general. NAIP aporta detalle visual, textura, borde y estructura local. NLCD aporta una lectura semántica del territorio, aunque más gruesa. Si la línea funciona aquí, se demuestra que la combinación ``imagen rica + referencia agregada'' tiene tracción real.
+
+\subsection*{Unidad de trabajo}
+
+\begin{itemize}[leftmargin=*]
+    \item chip NAIP como unidad local de entrada;
+    \item pixel o bloque NLCD como referencia agregada;
+    \item ventana espacial alineada o ponderada por área de traslape.
+\end{itemize}
+
+\subsection*{Formulación inicial}
+
+\begin{enumerate}[leftmargin=*]
+    \item Predecir proporciones por chip y evaluar si reconstruyen bien la mezcla gruesa.
+    \item Derivar salida local por subparches y revisar coherencia espacial.
+    \item Evaluar si una pequeña muestra manual confirma que la salida local mejora a un simple reescalado de NLCD.
+\end{enumerate}
+
+\subsection*{Baselines}
+
+\begin{itemize}[leftmargin=*]
+    \item upsampling directo de NLCD;
+    \item clase dominante del pixel o bloque grueso;
+    \item clasificador simple sobre parches con pseudoetiqueta dura;
+    \item random forest o XGBoost sobre características simples de color y textura, si hay tiempo.
+\end{itemize}
+
+\subsection*{Métricas}
+
+\begin{itemize}[leftmargin=*]
+    \item error sobre proporciones: MAE, RMSE, KL o Jensen--Shannon;
+    \item coherencia local contra subset manual;
+    \item mejora sobre baseline grueso;
+    \item revisión visual de bordes, transiciones y zonas mixtas.
+\end{itemize}
+
+\subsection*{Riesgos}
+
+\begin{itemize}[leftmargin=*]
+    \item desfase espacial entre soportes;
+    \item desfase temporal entre imagen y referencia;
+    \item fuga de información si entrenamiento y prueba comparten mosaicos demasiado parecidos;
+    \item confundir mapas visualmente atractivos con mejora real.
+\end{itemize}
+
+\subsection*{Primer entregable}
+
+Un piloto pequeño con dataset alineado y documentado, tres baselines, una métrica agregada clara, un subconjunto visual revisado a mano y una conclusión simple de avance o descarte.
+
+\section{Experimento E1: Agricultura y sequía en México}
+
+\subsection*{Pregunta}
+
+¿Se puede explicar daño, estrés o pérdida agrícola a partir de imagen satelital, usando como guía estadísticas oficiales y capas de impacto por sequía?
+
+\subsection*{Señal, canal y salida}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Señal débil:} SIAP/SIACON municipal, superficie siniestrada, rendimiento, producción o anomalía; más capa SADER de impacto por sequía.
+    \item \textbf{Canal local:} Sentinel-2 multitemporal sobre zonas agrícolas, apoyado por Frontera Agrícola SIAP.
+    \item \textbf{Contexto físico:} CONAGUA, monitor de sequía, lluvia y estaciones.
+    \item \textbf{Salida esperada:} score municipal, regresión agregada, ranking de zonas estresadas y eventualmente mapa interno de riesgo.
+\end{itemize}
+
+\subsection*{Subproblemas}
+
+\begin{itemize}[leftmargin=*]
+    \item E1a: clasificación simple de impacto por sequía.
+    \item E1b: regresión de rendimiento o siniestralidad.
+    \item E1c: ranking interno de zonas agrícolas más afectadas.
+\end{itemize}
+
+\subsection*{Unidad de trabajo}
+
+\begin{itemize}[leftmargin=*]
+    \item municipio--cultivo--ciclo como unidad agregada;
+    \item parches Sentinel-2 dentro de Frontera Agrícola como unidad local;
+    \item opción de trabajar por estado piloto para reducir ruido.
+\end{itemize}
+
+\subsection*{Baselines}
+
+\begin{itemize}[leftmargin=*]
+    \item histórico medio por municipio;
+    \item NDVI y EVI agregados;
+    \item SPI/SPEI o indicadores climáticos, si están disponibles;
+    \item modelos tabulares simples: regresión lineal, random forest, XGBoost.
+\end{itemize}
+
+\subsection*{Métricas}
+
+\begin{itemize}[leftmargin=*]
+    \item clasificación: AUC, F1, balanced accuracy;
+    \item regresión: MAE, RMSE, $R^2$;
+    \item ranking: Spearman o NDCG;
+    \item generalización espacial y temporal.
+\end{itemize}
+
+\subsection*{Riesgos}
+
+\begin{itemize}[leftmargin=*]
+    \item estadística municipal demasiado gruesa;
+    \item mezcla de cultivos y calendarios dentro de una misma unidad;
+    \item nubes y huecos temporales;
+    \item asociaciones espurias si no se controla por región o manejo agrícola.
+\end{itemize}
+
+\subsection*{Primer entregable}
+
+Elegir un cultivo y un estado piloto, descargar un primer corte de datos y cerrar un baseline fuerte de clasificación o regresión que sirva como punto de partida.
+
+\section{Experimento E2: Inundación y analítica hidrológica en México}
+
+\subsection*{Pregunta}
+
+¿Se puede estimar daño o proporción inundada a partir de imagen satelital y capas hidrológicas, sin depender de etiquetado fino completo?
+
+\subsection*{Señal, canal y salida}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Señal débil:} zonas inundables, reportes por evento, niveles o hidrometría, lluvia acumulada y capas oficiales de CONAGUA.
+    \item \textbf{Canal local:} Sentinel-1 pre y post evento; Sentinel-2 como apoyo cuando haya ventana libre de nubes.
+    \item \textbf{Salida esperada:} proporción inundada, ranking de severidad o mapa débil de daño.
+\end{itemize}
+
+\subsection*{Unidad de trabajo}
+
+\begin{itemize}[leftmargin=*]
+    \item evento--zona o evento--municipio como unidad agregada;
+    \item parches SAR pre/post como unidad local;
+    \item opción de trabajar por cuenca o por sitio con buena documentación.
+\end{itemize}
+
+\subsection*{Baselines}
+
+\begin{itemize}[leftmargin=*]
+    \item umbral simple sobre diferencias VV/VH;
+    \item índices ópticos de agua cuando existan;
+    \item clasificador tabular sobre características pre/post;
+    \item estimación basada solo en lluvia o hidrometría.
+\end{itemize}
+
+\subsection*{Métricas}
+
+\begin{itemize}[leftmargin=*]
+    \item MAE o RMSE si el objetivo es proporción;
+    \item AUC/F1 si el objetivo es evento afectado/no afectado;
+    \item acuerdo espacial con capas oficiales;
+    \item estabilidad entre eventos distintos.
+\end{itemize}
+
+\subsection*{Riesgos}
+
+\begin{itemize}[leftmargin=*]
+    \item capas oficiales fragmentadas o heterogéneas;
+    \item ruido de SAR y dificultad de preprocesamiento;
+    \item falta de fechas bien alineadas al evento;
+    \item confundir agua permanente con inundación transitoria.
+\end{itemize}
+
+\subsection*{Primer entregable}
+
+Un caso piloto bien documentado con uno o dos eventos, usando un baseline SAR sencillo y una primera estimación agregada de daño o proporción inundada.
+
+\section{Experimento E3: Incendio forestal y cambio de cobertura}
+
+\subsection*{Pregunta}
+
+¿Se puede usar supervisión débil y series temporales para detectar o priorizar cambio forestal, cicatrices de incendio o pérdida de cobertura?
+
+\subsection*{Señal, canal y salida}
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Señal débil:} registros de incendios CONAFOR, cambio forestal SNMF, series de uso de suelo INEGI.
+    \item \textbf{Canal local:} Landsat para historia larga y Sentinel-2 para detalle reciente.
+    \item \textbf{Salida esperada:} detección de cambio, ranking de riesgo, mapas post-incendio o transiciones de cobertura.
+\end{itemize}
+
+\subsection*{Subproblemas}
+
+\begin{itemize}[leftmargin=*]
+    \item E3a: incendio forestal como problema más limpio para arrancar.
+    \item E3b: cambio de cobertura en periodos más largos.
+    \item E3c: priorización de zonas con mayor probabilidad de perturbación.
+\end{itemize}
+
+\subsection*{Baselines}
+
+\begin{itemize}[leftmargin=*]
+    \item NBR/dNBR y umbrales clásicos para incendio;
+    \item diferencia temporal simple de índices;
+    \item random forest o XGBoost con características multitemporales;
+    \item clase histórica persistente como baseline trivial.
+\end{itemize}
+
+\subsection*{Métricas}
+
+\begin{itemize}[leftmargin=*]
+    \item AUC, F1 o IoU si se consigue una máscara razonable;
+    \item precisión temporal del cambio;
+    \item ranking de zonas correctas;
+    \item robustez entre regiones y años.
+\end{itemize}
+
+\subsection*{Riesgos}
+
+\begin{itemize}[leftmargin=*]
+    \item mezcla entre cambio forestal, agricultura y regeneración natural;
+    \item desfase entre fecha del evento y fecha de observación;
+    \item nubosidad y huecos temporales;
+    \item dificultad para validar localmente sin una referencia fina reciente.
+\end{itemize}
+
+\subsection*{Primer entregable}
+
+Arrancar por incendio forestal y cerrar un primer baseline temporal claro antes de abrir el problema más amplio de deforestación o cambio de cobertura.
+
+\section{Extensiones posibles con Planet}
+
+Las líneas con Planet no deben sustituir los experimentos base. Conviene leerlas como extensiones si se consigue acceso a datos, convenio o colaboración específica. Planet puede aportar frecuencia temporal alta, productos armonizados, variables derivadas y feeds analíticos.
+
+\subsection*{P1: Agricultura parcelaria con Planet + SIAP}
+
+\textbf{Pregunta:} ¿se puede pasar de una señal agregada municipal o por cultivo a una inferencia más fina por parcela si se usan bordes de campo y series densas de Planet?
+
+\textbf{Valor:} Planet puede ayudar a construir una unidad espacial más natural para agricultura, reduciendo ruido frente al municipio completo.
+
+\subsection*{P2: Variable derivada como maestro}
+
+\textbf{Pregunta:} ¿se puede usar una variable más rica o más difícil de medir, como biomasa o agua en suelo, para entrenar un modelo que después funcione con una imagen más simple?
+
+\textbf{Valor:} esta línea conecta directamente con transferencia de conocimiento desde una fuente compleja hacia una fuente más accesible.
+
+\subsection*{P3: Detección temprana de estrés o siniestro}
+
+\textbf{Pregunta:} ¿se puede detectar no solo si hubo daño, sino cuándo empieza a aparecer una señal de deterioro?
+
+\textbf{Valor:} la frecuencia temporal de Planet puede distinguirse de fuentes más esporádicas.
+
+\subsection*{P4: Ranking intra-parcela}
+
+\textbf{Pregunta:} ¿se puede tomar una señal agregada a nivel de campo y producir un mapa interno que ordene zonas más estresadas o prioritarias?
+
+\textbf{Valor:} es una extensión natural de pasar de supervisión agregada a inferencia local accionable.
+
+\subsection*{P5: Cambio de infraestructura con Planet}
+
+\textbf{Pregunta:} ¿se puede aprovechar una detección de cambio ya automatizada como señal débil o como maestro para entrenar modelos propios?
+
+\textbf{Valor:} es una línea aplicada distinta, menos central para la tesis agrícola, pero útil si interesa explorar productos casi operativos.
+
+\begin{longtable}{p{1.2cm} p{4.0cm} p{4.2cm} p{4.2cm} p{1.3cm}}
+\toprule
+\textbf{Cod.} & \textbf{Experimento} & \textbf{Señal débil} & \textbf{Uso principal} & \textbf{Prioridad} \\
+\midrule
+P1 & Agricultura parcelaria con Planet + SIAP & SIAP/SIACON + Field Boundaries & Parcelas, series densas y mejor unidad espacial & Alta \\
+P2 & Variable derivada como maestro & Crop Biomass o Soil Water Content & Transferencia desde una fuente más compleja hacia una más simple & Alta \\
+P3 & Detección temprana de daño & Reportes agregados de daño o reclamo & Ubicar el inicio temporal del estrés o siniestro & Alta \\
+P4 & Ranking intra-parcela & Estado agregado por campo & Priorización local y scouting dentro del campo & Media-alta \\
+P5 & Cambio de infraestructura & Feed de cambio Planet & Línea aplicada distinta con productos casi listos para operar & Media \\
+\bottomrule
+\end{longtable}
+
+\section{Orden recomendado de trabajo}
+
+Si el objetivo es empezar de forma realista, el orden recomendado es:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{E0: NAIP + NLCD.} Valida la idea central de forma controlada.
+    \item \textbf{E1: Agricultura + sequía.} Combina necesidad real, datos disponibles y ruta clara de uso en México.
+    \item \textbf{E2: Inundación.} Da una salida aplicada fuerte y explora otra modalidad de sensor.
+    \item \textbf{E3: Incendio/cambio.} Importante, pero requiere más cuidado temporal y de validación.
+    \item \textbf{P1/P2/P3.} Extensiones naturales si se consigue acceso a Planet.
+\end{enumerate}
+
+Para un proyecto posdoctoral, el núcleo recomendable es E0 + E1. E2 o E3 pueden adaptarse según el perfil de la persona asesora.
+
+\section{Plan de arranque inmediato}
+
+\subsection*{Semana 1}
+
+\begin{itemize}[leftmargin=*]
+    \item cerrar definición exacta de variable objetivo en E0 y E1;
+    \item fijar áreas piloto;
+    \item descargar o consolidar los primeros cortes de datos;
+    \item definir splits de entrenamiento, validación y prueba antes de modelar.
+\end{itemize}
+
+\subsection*{Semana 2}
+
+\begin{itemize}[leftmargin=*]
+    \item construir baselines simples para E0 y E1;
+    \item revisar visualmente errores y alineación espacial;
+    \item definir si E0 da avance o descarte para seguir profundizando.
+\end{itemize}
+
+\subsection*{Semanas 3--4}
+
+\begin{itemize}[leftmargin=*]
+    \item abrir primer piloto E2 o E3 según calidad de datos e interés del asesor;
+    \item documentar resultados comparables;
+    \item actualizar una bitácora técnica común por experimento.
+\end{itemize}
+
+\section{Criterios de avance}
+
+Conviene seguir invirtiendo en una línea solo si cumple al menos dos de estas tres condiciones:
+
+\begin{enumerate}[leftmargin=*]
+    \item supera una referencia simple de manera clara;
+    \item produce una salida local interpretable;
+    \item deja una historia de uso real fácil de defender.
+\end{enumerate}
+
+\section{Cronograma tentativo para estancia posdoctoral de un año}
+
+\begin{longtable}{p{2.5cm} p{11.5cm}}
+\toprule
+\textbf{Periodo} & \textbf{Actividades} \\
+\midrule
+Meses 1--2 & Revisión bibliográfica, delimitación de caso piloto, descarga de datos, alineación espacial, definición de splits y bitácora experimental. \\
+Meses 3--4 & Construcción de baselines para E0 y E1; evaluación de upsampling, clase dominante, índices clásicos y modelos tabulares. \\
+Meses 5--6 & Implementación del modelo de agregación diferenciable; primera comparación formal contra baselines. \\
+Meses 7--8 & Validación multiescala, revisión manual de subconjunto local, análisis de errores y control de fugas espaciales/temporales. \\
+Meses 9--10 & Extensión al caso aplicado seleccionado por la entidad receptora: sequía, inundación o incendio/cambio. \\
+Meses 11--12 & Redacción de artículo, liberación de código/documentación, seminario interno y preparación de informe final. \\
+\bottomrule
+\end{longtable}
+
+\section{Productos esperados}
+
+\begin{itemize}[leftmargin=*]
+    \item Un artículo metodológico sobre aprendizaje débil multiescala en observación de la Tierra.
+    \item Un artículo aplicado o reporte técnico sobre el caso mexicano seleccionado.
+    \item Código reproducible y documentación.
+    \item Base experimental organizada con scripts de preprocesamiento.
+    \item Seminario interno o taller corto sobre aprendizaje débil aplicado a datos geoespaciales.
+    \item Posible participación en docencia meritoria o seminario de posgrado, si la entidad lo permite.
+\end{itemize}
+
+\section{Cómo adaptar el discurso según asesor}
+
+\subsection*{Para Instituto de Geografía, LANOT o percepción remota}
+
+Usar más:
+
+\begin{itemize}[leftmargin=*]
+    \item soporte espacial;
+    \item resolución espacial;
+    \item productos de observación de la Tierra;
+    \item validación territorial;
+    \item incertidumbre;
+    \item cambio de cobertura;
+    \item integración multifuente;
+    \item escalas de observación.
+\end{itemize}
+
+Usar menos al inicio:
+
+\begin{itemize}[leftmargin=*]
+    \item arquitectura neuronal;
+    \item transformers;
+    \item embeddings;
+    \item detalles de optimización;
+    \item nombres técnicos de pérdidas, salvo que pregunten.
+\end{itemize}
+
+\subsection*{Para IIMAS o ciencias de la computación}
+
+Usar más:
+
+\begin{itemize}[leftmargin=*]
+    \item weak supervision;
+    \item learning from label proportions;
+    \item multiple instance learning;
+    \item domain adaptation;
+    \item differentiable aggregation;
+    \item representation learning;
+    \item multimodal learning;
+    \item uncertainty estimation.
+\end{itemize}
+
+Pero siempre conectado a un problema geoespacial concreto.
+
+\subsection*{Para asesores de agricultura, sequía o riesgo}
+
+Usar más:
+
+\begin{itemize}[leftmargin=*]
+    \item monitoreo operativo;
+    \item zonas prioritarias;
+    \item daño;
+    \item rendimiento;
+    \item superficie siniestrada;
+    \item estrés hídrico;
+    \item validación con fuentes oficiales;
+    \item apoyo a decisiones.
+\end{itemize}
+
+\section{Versión oral breve}
+
+\begin{quote}
+Mi trabajo previo se ha centrado en aprender desde señales agregadas: muchas observaciones locales explican una medición global. Creo que ese problema aparece de forma muy natural en percepción remota. Hoy tenemos imágenes aéreas y satelitales muy detalladas, pero muchas etiquetas confiables existen en escalas más gruesas: mapas de cobertura de menor resolución, datos municipales, reportes por parcela o indicadores agregados. Lo que propongo es desarrollar modelos que aprendan inferencia local sin requerir máscaras finas desde el inicio, obligando a que sus predicciones locales sean consistentes con esas señales agregadas. Me interesa probarlo primero con un caso controlado de imagen fina y referencia gruesa, y después llevarlo a un caso aplicado en México, como sequía agrícola, inundación o cambio de cobertura.
+\end{quote}
+
+\section{Lo que debe pedir el primer contacto}
+
+El primer correo no debe pedir inmediatamente que alguien acepte formalmente ser asesor. Debe pedir una conversación breve para validar encaje:
+
+\begin{quote}
+Me gustaría saber si esta línea podría dialogar con los problemas de su grupo y si considera que podría tener sentido explorar una estancia posdoctoral alrededor de este marco metodológico.
+\end{quote}
+
+\section{Estructura sugerida del proyecto formal}
+
+\begin{enumerate}[leftmargin=*]
+    \item Título.
+    \item Resumen.
+    \item Planteamiento del problema.
+    \item Antecedentes y justificación.
+    \item Contribución algorítmica.
+    \item Hipótesis.
+    \item Objetivo general y objetivos específicos.
+    \item Metodología.
+    \item Experimento metodológico inicial.
+    \item Caso aplicado en México.
+    \item Baselines y validación.
+    \item Cronograma.
+    \item Productos esperados.
+    \item Pertinencia para la entidad receptora.
+    \item Bibliografía.
+\end{enumerate}
+
+\section{Conclusión estratégica}
+
+El proyecto debe dejar claro que el candidato no pretende reemplazar la experiencia de los grupos de percepción remota. La contribución es otra: ofrecer una herramienta metodológica para aprovechar información oficial, agregada o imperfectamente alineada, y convertirla en aprendizaje local validable.
+
+La frase estratégica es:
+
+\begin{quote}
+\textbf{No llego a enseñar percepción remota; llego a colaborar en un problema que la percepción remota enfrenta constantemente: cómo aprender de datos valiosos pero imperfectamente alineados en escala, tiempo y semántica.}
+\end{quote}
+
+\end{document}
