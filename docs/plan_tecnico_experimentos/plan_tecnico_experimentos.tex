@@ -1,0 +1,486 @@
+\documentclass[11pt]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\PassOptionsToPackage{hyphens}{url}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{tabularx}
+\usepackage{xcolor}
+
+\geometry{margin=1in}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!50!black,
+    urlcolor=blue!60!black
+}
+\setlist[itemize]{topsep=4pt,itemsep=4pt}
+\setlength{\emergencystretch}{3em}
+\Urlmuskip=0mu plus 1mu\relax
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\title{Plan tecnico de trabajo\\
+\large Cuatro experimentos para supervision debil en imagen satelital y aerea}
+\author{Notas operativas}
+\date{23 de abril de 2026}
+
+\begin{document}
+\maketitle
+
+\section*{Alcance}
+
+Este documento si esta pensado como hoja de trabajo. La idea es bajar a tareas tecnicas cuatro experimentos:
+
+\begin{itemize}
+    \item \textbf{E0}: NAIP + NLCD para refinamiento local de cobertura con supervision debil.
+    \item \textbf{E1}: agricultura + sequia en Mexico.
+    \item \textbf{E2}: inundacion y analitica hidrologica en Mexico.
+    \item \textbf{E3}: incendio forestal / cambio de cobertura en Mexico.
+\end{itemize}
+
+El objetivo no es correr todo al mismo tiempo, sino tener claro para cada linea: que pregunta responde, con que datos arranca, como se valida y cual seria el primer entregable util.
+
+\section*{Objetivo operativo}
+
+El objetivo comun a los cuatro experimentos es probar una misma idea:
+
+\begin{quote}
+usar una senal agregada, mas barata o mas accesible, para guiar una inferencia local sobre imagenes mas ricas en detalle espacial o temporal.
+\end{quote}
+
+Para que esta idea valga la pena, cada experimento deberia responder cuatro preguntas:
+
+\begin{enumerate}
+    \item \textbf{Hay senal real?} Es decir, se puede extraer algo util de la relacion entre la referencia agregada y la imagen.
+    \item \textbf{Supera referencias simples?} No basta con que funcione; debe mejorar algo mas tonto como un indice, un promedio historico o un reescalado grueso.
+    \item \textbf{La salida local tiene sentido?} Aunque el entrenamiento use senal agregada, la inferencia local debe ser interpretable y verificable.
+    \item \textbf{Hay una ruta de uso real?} El experimento debe dejar una historia clara de para que serviria.
+\end{enumerate}
+
+\section*{Bloques comunes}
+
+\subsection*{Formulacion general}
+
+En todos los casos hay tres piezas:
+
+\begin{itemize}
+    \item \textbf{Senal debil o agregada}: conteo, proporcion, variable continua, ranking, evento reportado o capa oficial.
+    \item \textbf{Canal local}: imagen o serie temporal sobre la que queremos aprender detalle.
+    \item \textbf{Regla de consistencia}: la prediccion local debe poder agregarse y explicar la senal debil.
+\end{itemize}
+
+\subsection*{Comparaciones minimas}
+
+Cada experimento deberia compararse al menos contra:
+
+\begin{itemize}
+    \item una referencia ingenua;
+    \item una referencia tabular o de indices clasicos;
+    \item una referencia de modelo simple;
+    \item si aplica, una version ``gruesa'' reescalada de la capa oficial.
+\end{itemize}
+
+\subsection*{Validacion minima}
+
+Para no enganarse con resultados aparentes, conviene fijar desde el principio:
+
+\begin{itemize}
+    \item \textbf{split espacial}: entrenar en unas regiones y evaluar en otras;
+    \item \textbf{split temporal}: cuando haya series, entrenar en unos anos o ciclos y probar en otros;
+    \item \textbf{subset de revision manual}: pequeno pero bien revisado;
+    \item \textbf{metricas agregadas y locales}: no solo que tan bien reconstruye la senal gruesa, sino si la salida local tiene sentido.
+\end{itemize}
+
+\subsection*{Bitacora minima por experimento}
+
+Para cada corrida conviene guardar:
+
+\begin{itemize}
+    \item version de datos y fecha de descarga;
+    \item area, periodo y unidad espacial;
+    \item variable objetivo exacta;
+    \item baseline contra el que se compara;
+    \item metrica principal y resultado;
+    \item observaciones visuales y errores mas frecuentes.
+\end{itemize}
+
+\section*{E0: NAIP + NLCD}
+
+\subsection*{Pregunta}
+
+Se puede usar un mapa grueso de cobertura ya interpretado para guiar una salida local mas fina sobre imagen aerea de alta resolucion?
+
+\subsection*{Senal, canal y salida}
+
+\begin{itemize}
+    \item \textbf{Senal debil}: clases o proporciones derivadas de NLCD.\footnote{\url{https://www.usgs.gov/data/national-land-cover-database-nlcd-2021-products}}
+    \item \textbf{Canal local}: imagen NAIP RGB/NIR de alta resolucion.\footnote{\url{https://www.usgs.gov/centers/eros/science/usgs-eros-archive-aerial-photography-national-agriculture-imagery-program-naip}}
+    \item \textbf{Salida esperada}: refinamiento local de cobertura, clasificacion densa por parches o mapas de composicion local.
+\end{itemize}
+
+\subsection*{Valor del experimento}
+
+Este experimento es la prueba mas directa de la idea general. NAIP aporta detalle visual, textura, borde y estructura local. NLCD aporta una lectura semantica del territorio, aunque mas gruesa. Si la linea funciona aqui, ya queda claro que la combinacion ``imagen rica + referencia agregada'' tiene traccion real.
+
+\subsection*{Unidad de trabajo}
+
+\begin{itemize}
+    \item chip NAIP como unidad local de entrada;
+    \item pixel o bloque NLCD como referencia agregada;
+    \item ventana espacial alineada o ponderada por area de traslape.
+\end{itemize}
+
+\subsection*{Formulacion inicial}
+
+\begin{itemize}
+    \item \textbf{Version 1}: predecir proporciones por chip y evaluar si reconstruyen bien la mezcla gruesa.
+    \item \textbf{Version 2}: derivar salida local por subparches y revisar coherencia espacial.
+    \item \textbf{Version 3}: evaluar si una pequeña muestra manual confirma que la salida local mejora a un simple reescalado de NLCD.
+\end{itemize}
+
+\subsection*{Baselines}
+
+\begin{itemize}
+    \item upsampling directo de NLCD;
+    \item clase dominante del pixel o bloque grueso;
+    \item clasificador simple sobre parches con pseudoetiqueta dura;
+    \item si hay tiempo, random forest o XGBoost sobre features simples de color y textura.
+\end{itemize}
+
+\subsection*{Metricas}
+
+\begin{itemize}
+    \item error sobre proporciones: MAE, RMSE, KL o Jensen-Shannon;
+    \item coherencia local: agreement contra subset manual;
+    \item mejora sobre baseline grueso;
+    \item revision visual de bordes, transiciones y zonas mixtas.
+\end{itemize}
+
+\subsection*{Riesgos}
+
+\begin{itemize}
+    \item desfase espacial entre soportes;
+    \item desfase temporal entre imagen y referencia;
+    \item fuga de informacion si train y test comparten mosaicos demasiado parecidos;
+    \item confundir ``heatmaps bonitos'' con mejora real.
+\end{itemize}
+
+\subsection*{Primer entregable}
+
+Un piloto pequeno con:
+
+\begin{itemize}
+    \item dataset alineado y documentado;
+    \item tres baselines;
+    \item una metrica agregada clara;
+    \item un subconjunto visual revisado a mano;
+    \item una conclusion simple de \textbf{go/no-go}.
+\end{itemize}
+
+\section*{E1: Agricultura + sequia en Mexico}
+
+\subsection*{Pregunta}
+
+Se puede explicar dano, estres o perdida agricola a partir de imagen satelital, usando como guia estadisticas oficiales y capas de impacto por sequia?
+
+\subsection*{Senal, canal y salida}
+
+\begin{itemize}
+    \item \textbf{Senal debil}: SIAP/SIACON municipal, superficie siniestrada, rendimiento, produccion o anomalia; mas capa SADER de impacto por sequia.\footnote{\url{https://www.gob.mx/agricultura/dgsiap/acciones-y-programas/produccion-agricola-33119}} \footnote{\url{https://www.datos.gob.mx/dataset/impacto_sequia_sobre_actividad_agricola}}
+    \item \textbf{Canal local}: Sentinel-2 multitemporal sobre zonas agricolas, apoyado por Frontera Agricola SIAP.\footnote{\url{https://dataspace.copernicus.eu/data-collections/copernicus-sentinel-missions/sentinel-2}} \footnote{\url{https://nube.agricultura.gob.mx/fronteraAgricola/}}
+    \item \textbf{Contexto fisico}: CONAGUA, monitor de sequia, lluvia y estaciones.\footnote{\url{https://www.gob.mx/conagua/acciones-y-programas/programa-nacional-contra-la-sequia-monitoreo-de-la-sequia-64594}} \footnote{\url{https://datos.conagua.gob.mx/views/index_datos_abiertos.html}}
+    \item \textbf{Salida esperada}: score municipal, regresion agregada, ranking de zonas estresadas y eventualmente mapa interno de riesgo.
+\end{itemize}
+
+\subsection*{Subproblemas}
+
+\begin{itemize}
+    \item \textbf{E1a}: clasificacion simple de impacto por sequia.
+    \item \textbf{E1b}: regresion de rendimiento o siniestralidad.
+    \item \textbf{E1c}: ranking interno de zonas agricolas mas afectadas.
+\end{itemize}
+
+\subsection*{Unidad de trabajo}
+
+\begin{itemize}
+    \item municipio-cultivo-ciclo como unidad agregada;
+    \item parches Sentinel-2 dentro de Frontera Agricola como unidad local;
+    \item opcion de trabajar por estado piloto para reducir ruido.
+\end{itemize}
+
+\subsection*{Baselines}
+
+\begin{itemize}
+    \item historico medio por municipio;
+    \item NDVI y EVI agregados;
+    \item SPI/SPEI o indicadores climaticos si estan disponibles;
+    \item modelos tabulares simples: regresion lineal, random forest, XGBoost.
+\end{itemize}
+
+\subsection*{Metricas}
+
+\begin{itemize}
+    \item clasificacion: AUC, F1, balanced accuracy;
+    \item regresion: MAE, RMSE, $R^2$;
+    \item ranking: Spearman o NDCG;
+    \item generalizacion espacial y temporal.
+\end{itemize}
+
+\subsection*{Riesgos}
+
+\begin{itemize}
+    \item estadistica municipal demasiado gruesa;
+    \item mezcla de cultivos y calendarios dentro de una misma unidad;
+    \item nubes y huecos temporales;
+    \item asociaciones espurias si no se controla por region o manejo agricola.
+\end{itemize}
+
+\subsection*{Primer entregable}
+
+Elegir un cultivo y un estado piloto, descargar un primer corte de datos y cerrar un baseline fuerte de clasificacion o regresion que sirva como punto de partida.
+
+\section*{E2: Inundacion y analitica hidrologica en Mexico}
+
+\subsection*{Pregunta}
+
+Se puede estimar dano o proporcion inundada a partir de imagen satelital y capas hidrologicas, sin depender de etiquetado fino completo?
+
+\subsection*{Senal, canal y salida}
+
+\begin{itemize}
+    \item \textbf{Senal debil}: zonas inundables, reportes por evento, niveles o hidrometria, lluvia acumulada y capas oficiales de CONAGUA.\footnote{\url{https://datos.conagua.gob.mx/DatosAbiertos/Zonas_inundables_TIFF}} \footnote{\url{https://sih.conagua.gob.mx/}}
+    \item \textbf{Canal local}: Sentinel-1 pre y post evento; Sentinel-2 como apoyo cuando haya ventana libre de nubes.\footnote{\url{https://dataspace.copernicus.eu/data-collections/sentinel-data/sentinel-1}}
+    \item \textbf{Salida esperada}: proporcion inundada, ranking de severidad o mapa debil de dano.
+\end{itemize}
+
+\subsection*{Unidad de trabajo}
+
+\begin{itemize}
+    \item evento-zona o evento-municipio como unidad agregada;
+    \item parches SAR pre/post como unidad local;
+    \item opcion de trabajar por cuenca o por sitio con buena documentacion.
+\end{itemize}
+
+\subsection*{Baselines}
+
+\begin{itemize}
+    \item umbral simple sobre diferencias VV/VH;
+    \item indices opticos de agua cuando existan;
+    \item clasificador tabular sobre features pre/post;
+    \item estimacion basada solo en lluvia o hidrometria.
+\end{itemize}
+
+\subsection*{Metricas}
+
+\begin{itemize}
+    \item MAE o RMSE si el target es proporcion;
+    \item AUC/F1 si el target es evento afectado/no afectado;
+    \item agreement espacial con capas oficiales;
+    \item estabilidad entre eventos distintos.
+\end{itemize}
+
+\subsection*{Riesgos}
+
+\begin{itemize}
+    \item capas oficiales fragmentadas o heterogeneas;
+    \item ruido de SAR y dificultad de preprocesamiento;
+    \item falta de fechas bien alineadas al evento;
+    \item confundir agua permanente con inundacion transitoria.
+\end{itemize}
+
+\subsection*{Primer entregable}
+
+Un caso piloto bien documentado con uno o dos eventos, usando un baseline SAR sencillo y una primera estimacion agregada de dano o proporcion inundada.
+
+\section*{E3: Incendio forestal / cambio de cobertura}
+
+\subsection*{Pregunta}
+
+Se puede usar supervision debil y series temporales para detectar o priorizar cambio forestal, cicatrices de incendio o perdida de cobertura?
+
+\subsection*{Senal, canal y salida}
+
+\begin{itemize}
+    \item \textbf{Senal debil}: registros de incendios CONAFOR, cambio forestal SNMF, series de uso de suelo INEGI.\footnote{\url{https://www.datos.gob.mx/dataset/incendios_forestales}} \footnote{\url{https://snmf.cnf.gob.mx/deforestacion/}} \footnote{\url{https://www.inegi.org.mx/temas/usosuelo/}}
+    \item \textbf{Canal local}: Landsat para historia larga y Sentinel-2 para detalle reciente.\footnote{\url{https://www.usgs.gov/landsat-missions/landsat-collection-2}}
+    \item \textbf{Salida esperada}: deteccion de cambio, ranking de riesgo, mapas post-incendio o transiciones de cobertura.
+\end{itemize}
+
+\subsection*{Subproblemas}
+
+\begin{itemize}
+    \item \textbf{E3a}: incendio forestal como problema mas limpio para arrancar.
+    \item \textbf{E3b}: cambio de cobertura en periodos mas largos.
+    \item \textbf{E3c}: priorizacion de zonas con mayor probabilidad de perturbacion.
+\end{itemize}
+
+\subsection*{Baselines}
+
+\begin{itemize}
+    \item NBR/dNBR y umbrales clasicos para incendio;
+    \item diferencia temporal simple de indices;
+    \item random forest o XGBoost con features multitemporales;
+    \item clase historica persistente como baseline trivial.
+\end{itemize}
+
+\subsection*{Metricas}
+
+\begin{itemize}
+    \item AUC, F1 o IoU si se consigue una mascara razonable;
+    \item precision temporal del cambio;
+    \item ranking de zonas correctas;
+    \item robustez entre regiones y anos.
+\end{itemize}
+
+\subsection*{Riesgos}
+
+\begin{itemize}
+    \item mezcla entre cambio forestal, agricultura y regeneracion natural;
+    \item desfase entre fecha del evento y fecha de observacion;
+    \item nubosidad y huecos temporales;
+    \item dificultad para validar localmente sin una referencia fina reciente.
+\end{itemize}
+
+\subsection*{Primer entregable}
+
+Arrancar por incendio forestal y cerrar un primer baseline temporal claro antes de abrir el problema mas amplio de deforestacion o cambio de cobertura.
+
+\section*{Lineas derivadas con Planet}
+
+Estas lineas no sustituyen a los cuatro experimentos base. Conviene leerlas como extensiones que aprovechan mejor las fortalezas especificas de Planet: frecuencia alta, productos armonizados, variables derivadas y feeds analiticos.\footnote{\url{https://docs.planet.com/data/imagery/arps/}} \footnote{\url{https://docs.planet.com/data/planetary-variables/field-boundaries/}} \footnote{\url{https://docs.planet.com/data/planetary-variables/soil-water-content/}} \footnote{\url{https://docs.planet.com/data/planetary-variables/crop-biomass/}} \footnote{\url{https://docs.planet.com/data/analytic-feeds/}}
+
+\subsection*{P1: Agricultura parcelaria con Planet + SIAP}
+
+\textbf{Pregunta}. Se puede pasar de una senal agregada municipal o por cultivo a una inferencia mas fina por parcela si usamos bordes de campo y series densas de Planet?
+
+\textbf{Senal debil}. SIAP/SIACON, siniestralidad, rendimiento o anomalia.
+
+\textbf{Canal local}. Analysis-Ready PlanetScope y Field Boundaries de Planet.\footnote{\url{https://docs.planet.com/data/imagery/arps/}} \footnote{\url{https://docs.planet.com/data/planetary-variables/field-boundaries/}}
+
+\textbf{Valor}. Aqui Planet no entra solo como imagen, sino como forma de construir una unidad espacial mucho mas natural para agricultura. Esto puede reducir bastante el ruido frente a trabajar con municipios completos.
+
+\subsection*{P2: Transferencia desde una variable derivada hacia una imagen mas simple}
+
+\textbf{Pregunta}. Se puede usar una variable mas rica o mas dificil de medir, como biomasa o agua en suelo, para entrenar un modelo que despues funcione con una imagen mas simple?
+
+\textbf{Senal debil}. Crop Biomass o Soil Water Content de Planet.\footnote{\url{https://docs.planet.com/data/planetary-variables/crop-biomass/}} \footnote{\url{https://docs.planet.com/data/planetary-variables/soil-water-content/}}
+
+\textbf{Canal local}. PlanetScope o incluso Sentinel-2, si se quiere probar transferencia hacia una fuente mas accesible.
+
+\textbf{Valor}. Esta linea encaja muy bien con la idea general de transferencia de conocimiento entre una fuente mas compleja y otra mas simple.
+
+\subsection*{P3: Deteccion temprana de estres o siniestro}
+
+\textbf{Pregunta}. Se puede detectar no solo si hubo dano, sino \textbf{cuando empieza} a aparecer una senal de deterioro?
+
+\textbf{Senal debil}. Reportes agregados de dano, sequia o reclamo.
+
+\textbf{Canal local}. Series casi diarias de PlanetScope Surface Reflectance o ARPS.
+
+\textbf{Valor}. Esta es una de las lineas donde Planet mas se distingue de NAIP y de otros datos mas esporadicos: la frecuencia temporal.
+
+\subsection*{P4: Ranking intra-parcela}
+
+\textbf{Pregunta}. Se puede tomar una senal agregada a nivel de campo y producir un mapa interno que ordene zonas mas estresadas o prioritarias?
+
+\textbf{Senal debil}. Estado o dano agregado por parcela.
+
+\textbf{Canal local}. PlanetScope multitemporal sobre limites de campo.
+
+\textbf{Valor}. Es una extension natural de la idea de pasar de supervision agregada a inferencia local accionable.
+
+\subsection*{P5: Cambio de infraestructura con Planet}
+
+\textbf{Pregunta}. Se puede aprovechar una deteccion de cambio ya automatizada como senal debil o como maestro para entrenar modelos mas propios?
+
+\textbf{Senal debil}. Road \& Building Change Detection de Planet.\footnote{\url{https://docs.planet.com/data/analytic-feeds/road-building-change-detection/techspec/}}
+
+\textbf{Canal local}. PlanetScope y mosaicos visuales asociados al feed.
+
+\textbf{Valor}. Esta linea es menos central para la tesis agricola, pero es util si mas adelante interesa explorar un problema donde Planet ya trae un flujo operativo bien armado.
+
+\subsection*{Tabla de priorizacion para lineas con Planet}
+
+\begin{center}
+\resizebox{\textwidth}{!}{%
+\begin{tabularx}{\textwidth}{|p{1cm}|Y|Y|Y|p{2.2cm}|}
+\hline
+\textbf{Cod.} & \textbf{Experimento} & \textbf{Senal debil} & \textbf{Uso principal} & \textbf{Prio.} \\
+\hline
+P1 & Agricultura parcelaria con Planet + SIAP & SIAP/SIACON + Field Boundaries & Parcelas, series densas y mejor unidad espacial. & Alta \\
+\hline
+P2 & Variable derivada como maestro & Crop Biomass o Soil Water Content & Transferencia desde una fuente mas compleja hacia una mas simple. & Alta \\
+\hline
+P3 & Deteccion temprana de dano & Reportes agregados de dano o reclamo & Ubicar el inicio temporal del estres o siniestro. & Alta \\
+\hline
+P4 & Ranking intra-parcela & Estado agregado por campo & Priorizacion local y scouting dentro del campo. & Media-alta \\
+\hline
+P5 & Cambio de infraestructura & Feed de cambio Planet & Linea aplicada distinta con productos casi listos para operar. & Media \\
+\hline
+\end{tabularx}
+}
+\end{center}
+
+\subsection*{Lectura practica}
+
+Si hubiera que elegir solo dos lineas Planet para arrancar, las mas alineadas con esta agenda serian:
+
+\begin{itemize}
+    \item \textbf{P1}, porque conecta bien con agricultura, parcelas y series temporales;
+    \item \textbf{P2}, porque lleva la idea de transferencia de conocimiento a una formulacion muy clara;
+    \item \textbf{P3}, si la prioridad es una salida mas cercana a riesgo, monitoreo o seguro.
+\end{itemize}
+
+\section*{Orden recomendado}
+
+Si el objetivo es empezar ya, el orden de trabajo recomendado seria este:
+
+\begin{enumerate}
+    \item \textbf{E0}. Porque valida la idea central de forma mas controlada.
+    \item \textbf{E1}. Porque combina necesidad real, datos disponibles y una ruta clara de uso.
+    \item \textbf{E2}. Porque da una salida aplicada fuerte y otra modalidad de sensor.
+    \item \textbf{E3}. Porque es importante, pero pide mas cuidado temporal y de validacion.
+    \item \textbf{P1/P2}. Como extensiones naturales si se consigue acceso y volumen suficiente de Planet.
+\end{enumerate}
+
+\section*{Plan de arranque inmediato}
+
+\subsection*{Semana 1}
+
+\begin{itemize}
+    \item cerrar definicion exacta de variable objetivo en E0 y E1;
+    \item fijar areas piloto;
+    \item descargar o consolidar los primeros cortes de datos;
+    \item definir splits de train/val/test antes de modelar.
+\end{itemize}
+
+\subsection*{Semana 2}
+
+\begin{itemize}
+    \item construir baselines simples para E0 y E1;
+    \item revisar visualmente errores y alineacion espacial;
+    \item definir si E0 da \textbf{go/no-go} para seguir profundizando.
+\end{itemize}
+
+\subsection*{Semana 3--4}
+
+\begin{itemize}
+    \item abrir primer piloto E2 o E3 segun calidad de datos;
+    \item documentar resultados comparables;
+    \item actualizar una bitacora tecnica comun por experimento.
+\end{itemize}
+
+\section*{Criterios de avance}
+
+Conviene seguir invirtiendo en una linea solo si cumple al menos dos de estas tres condiciones:
+
+\begin{itemize}
+    \item supera una referencia simple de manera clara;
+    \item produce una salida local interpretable;
+    \item deja una historia de uso real facil de defender.
+\end{itemize}
+
+\end{document}

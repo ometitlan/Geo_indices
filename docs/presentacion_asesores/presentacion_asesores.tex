@@ -1,0 +1,217 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[spanish,es-tabla]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{geometry}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+
+\geometry{margin=2.3cm}
+\setstretch{1.12}
+\setlist[itemize]{leftmargin=*,topsep=4pt,itemsep=3pt}
+\setlist[enumerate]{leftmargin=*,topsep=4pt,itemsep=3pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\emergencystretch}{3em}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!50!black,
+    urlcolor=blue!60!black
+}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\definecolor{veg}{HTML}{4CAF50}
+\definecolor{soil}{HTML}{C69C6D}
+\definecolor{water}{HTML}{4A90E2}
+\definecolor{urban}{HTML}{7A7A7A}
+\definecolor{softblue}{HTML}{EAF3FF}
+\definecolor{softgreen}{HTML}{EAF7EA}
+\definecolor{softorange}{HTML}{FFF3E4}
+\definecolor{linegray}{HTML}{4A4A4A}
+
+\newcommand{\visualbox}[2]{%
+    \begin{center}
+    \fcolorbox{linegray}{#1}{%
+        \begin{minipage}{0.92\linewidth}
+        #2
+        \end{minipage}}
+    \end{center}
+}
+
+\title{\textbf{Nota de presentación para posible colaboración posdoctoral}\\
+\large Aprendizaje débil multiescala para inferencia local en observación de la Tierra}
+\author{Mario}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section*{Propósito}
+
+Este documento resume una línea de trabajo que me gustaría discutir con posibles personas asesoras, grupos de percepción remota, geografía, agricultura, riesgos, cambio de cobertura o ciencias de la computación. No busca presentar una propuesta cerrada, sino abrir una conversación sobre el encaje científico, los datos disponibles y la posibilidad de construir una estancia posdoctoral alrededor de este problema.
+
+\section*{Presentación breve}
+
+Mi trabajo se ha orientado al aprendizaje a partir de señales agregadas: situaciones donde no se cuenta con etiquetas locales completas, pero sí con información global, regional o resumida. En observación de la Tierra este problema aparece constantemente. Existen imágenes satelitales o aéreas con mucho detalle espacial, espectral o temporal, pero muchas etiquetas confiables vienen en otra escala: mapas de cobertura más gruesos, reportes por parcela, datos municipales, indicadores de sequía, registros de daño o mediciones oficiales agregadas.
+
+La idea central es desarrollar y validar modelos que aprendan inferencia local en imágenes de alta resolución usando señales débiles o agregadas como restricciones de entrenamiento. En lugar de exigir máscaras pixel a pixel desde el inicio, el modelo debe producir predicciones locales cuya agregación sea consistente con la información confiable disponible.
+
+\section*{Relevancia de la línea algorítmica}
+
+La relevancia de estos algoritmos está en que atacan un cuello de botella común en muchas áreas aplicadas: existen mediciones confiables, pero no siempre existen etiquetas locales exhaustivas. En hematología, por ejemplo, ya he trabajado con esta idea usando conteos y proporciones globales de analizadores clínicos, como diferenciales de WBC, conteos de plaquetas y promedios celulares, para guiar modelos que aprenden detección o caracterización a nivel celular. La propuesta satelital sigue el mismo principio metodológico: usar una referencia agregada y validada para entrenar modelos que produzcan inferencias locales útiles. Esto permite reducir costo de anotación, aprovechar datos operativos ya existentes, transferir conocimiento entre instrumentos o escalas, y construir salidas más accionables que un simple promedio regional.
+
+\section*{Idea visual en una frase}
+
+\visualbox{softblue}{
+\textbf{El problema no es que falten imágenes.} El problema es que muchas veces la imagen tiene detalle fino, pero la información confiable llega resumida.
+}
+
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    block/.style={draw=linegray, rounded corners=2pt, line width=0.4pt, align=center},
+    arrow/.style={-{Latex[length=2.6mm]}, line width=0.7pt, draw=linegray}
+]
+
+\node[align=center] at (0,3.1) {\textbf{Imagen fina}\\muchos lugares locales};
+
+\foreach \x in {0,...,4} {
+  \foreach \y in {0,...,3} {
+    \pgfmathtruncatemacro{\c}{mod(\x+\y,4)}
+    \ifnum\c=0
+      \fill[veg!85] (\x*0.42,\y*0.42) rectangle ++(0.36,0.36);
+    \else\ifnum\c=1
+      \fill[soil!85] (\x*0.42,\y*0.42) rectangle ++(0.36,0.36);
+    \else\ifnum\c=2
+      \fill[urban!75] (\x*0.42,\y*0.42) rectangle ++(0.36,0.36);
+    \else
+      \fill[water!85] (\x*0.42,\y*0.42) rectangle ++(0.36,0.36);
+    \fi\fi\fi
+  }
+}
+\draw[linegray, line width=0.8pt] (-0.05,-0.05) rectangle (2.05,1.65);
+\node[align=center] at (1.0,-0.45) {parches, píxeles,\\texturas, bordes};
+
+\draw[arrow] (2.45,0.85) -- (3.7,0.85);
+
+\node[block, fill=softorange, minimum width=2.8cm, minimum height=1.8cm] at (5.2,0.85)
+{\textbf{Dato agregado}\\[2pt]
+``esta región tiene''\\
+60\% vegetación\\
+25\% suelo\\
+15\% urbano};
+\node[align=center] at (5.2,3.1) {\textbf{Referencia confiable}\\pero resumida};
+
+\draw[arrow] (6.8,0.85) -- (8.05,0.85);
+
+\node[block, fill=softgreen, minimum width=3.1cm, minimum height=1.8cm] at (9.75,0.85)
+{\textbf{Modelo}\\[2pt]
+aprende predicciones\\
+locales que, al\\
+sumarse, coinciden};
+\node[align=center] at (9.75,3.1) {\textbf{Salida local}\\mapa interpretable};
+
+\end{tikzpicture}
+\end{center}
+
+\section*{Ejemplos concretos de ``dato agregado''}
+
+\begin{tabularx}{\linewidth}{>{\bfseries}p{0.25\linewidth}YY}
+\toprule
+Situación & Lo que sí se tiene & Lo que se quiere inferir localmente \\
+\midrule
+Cobertura terrestre & Un producto oficial dice que una celda grande es mayormente vegetación, urbano o agua. & Dentro de esa celda, qué partes finas parecen vegetación, suelo, agua o urbano. \\
+Agricultura y sequía & Un municipio, distrito o parcela reporta estrés, daño, rendimiento o superficie afectada. & Qué zonas dentro del territorio parecen más afectadas o prioritarias. \\
+Inundación o riesgo & Existe un reporte por colonia, cuenca, municipio o zona de emergencia. & Qué fragmentos del territorio muestran señales locales compatibles con inundación o vulnerabilidad. \\
+Incendio o cambio & Hay un polígono de afectación, un reporte regional o una capa gruesa de cambio. & Dónde se concentra el cambio fino y qué tan confiable parece la predicción. \\
+\bottomrule
+\end{tabularx}
+
+\section*{Ejemplo narrativo para explicarlo rápido}
+
+\visualbox{softgreen}{
+\textbf{Ejemplo agrícola.} Supongamos que una fuente oficial dice: ``en este municipio hubo 30\% de superficie agrícola con estrés hídrico''. Esa cifra no dice exactamente qué parcelas o qué partes de las parcelas están afectadas. El experimento consiste en usar imágenes satelitales para que el modelo proponga un mapa local de estrés, pero obligándolo a que el promedio del mapa sea compatible con ese 30\% reportado.
+}
+
+\begin{center}
+\begin{tikzpicture}[
+    font=\small,
+    arrow/.style={-{Latex[length=2.6mm]}, line width=0.7pt, draw=linegray},
+    box/.style={draw=linegray, rounded corners=2pt, minimum height=1.25cm, align=center, text width=3.0cm}
+]
+\node[box, fill=softorange] (a) at (0,0) {Reporte oficial\\\textbf{30\% estrés}\\por municipio};
+\node[box, fill=softblue] (b) at (4.2,0) {Imagen satelital\\detalle por parcela\\y fecha};
+\node[box, fill=softgreen] (c) at (8.4,0) {Mapa local\\zonas probables\\de estrés};
+\draw[arrow] (a) -- (b);
+\draw[arrow] (b) -- (c);
+\node[align=center, text width=8.5cm] at (4.2,-1.35)
+{La validación no solo pregunta si el mapa ``se ve bien'': también revisa si al sumar las predicciones locales se recupera la señal agregada conocida.};
+\end{tikzpicture}
+\end{center}
+
+\section*{Problema metodológico}
+
+La pregunta que quiero trabajar es:
+
+\begin{quote}
+\textit{¿Cómo aprender predicciones locales útiles cuando la referencia confiable existe solamente como información agregada, gruesa, ruidosa o definida en otra escala espacial, temporal o administrativa?}
+\end{quote}
+
+Este planteamiento conecta con problemas comunes en percepción remota: desfase espacial, cambio de resolución, heterogeneidad dentro de una misma unidad territorial, validación con productos oficiales, integración multifuente e incertidumbre.
+
+\section*{Experimentos de interés}
+
+Me interesa comenzar con experimentos controlados y después avanzar hacia casos aplicados en México. Algunas rutas posibles son:
+
+\begin{itemize}
+    \item \textbf{Cobertura terrestre}: usar imagen fina, como NAIP o Sentinel-2, junto con productos de cobertura más gruesos para inducir mapas locales de vegetación, suelo, agua o urbano.
+    \item \textbf{Agricultura y sequía}: combinar series satelitales con indicadores agregados por región, cultivo o unidad administrativa para detectar zonas de estrés, daño o prioridad.
+    \item \textbf{Inundación y riesgo}: aprender señales locales a partir de reportes, mapas oficiales o indicadores hidrológicos agregados.
+    \item \textbf{Cambio de cobertura o incendio}: estimar afectación local cuando la información confiable está disponible como cambio regional, reporte agregado o validación parcial.
+\end{itemize}
+
+El objetivo no es resolver todos estos casos al mismo tiempo. La intención es elegir, junto con el grupo receptor, un caso donde los datos, la experiencia territorial y la pregunta científica permitan construir un experimento sólido.
+
+\section*{Aporte esperado}
+
+El aporte principal sería metodológico, no solo cartográfico. Busco construir un marco que permita:
+
+\begin{itemize}
+    \item entrenar modelos con supervisión débil cuando no hay etiquetas finas suficientes;
+    \item transformar proporciones, conteos, indicadores o clases gruesas en restricciones de aprendizaje;
+    \item validar si las predicciones locales son coherentes espacialmente y útiles para análisis territorial;
+    \item comparar contra baselines simples, como reescalado, índices espectrales o modelos supervisados convencionales;
+    \item producir mapas e indicadores interpretables para dialogar con especialistas del dominio.
+\end{itemize}
+
+\section*{Posible papel de ArcGIS y herramientas geoespaciales}
+
+ArcGIS u otras herramientas SIG servirían como plataforma de integración, inspección y validación geoespacial. Serían útiles para organizar capas, revisar proyecciones, alinear datos, definir zonas de análisis, comparar predicciones con información territorial y producir mapas claros para comunicar resultados. El núcleo algorítmico estaría en los modelos de aprendizaje, mientras que el SIG ayudaría a conectar los resultados con el territorio y con los criterios de validación del grupo receptor.
+
+\section*{Tipo de colaboración que busco}
+
+Mi contribución vendría principalmente desde el lado metodológico y algorítmico. Aunque mi trabajo previo no se ha centrado exclusivamente en percepción remota, considero que este campo es especialmente adecuado para trasladar mi experiencia en aprendizaje desde señales agregadas, porque muchos problemas geoespaciales enfrentan justamente diferencias de escala entre imágenes detalladas y datos confiables más gruesos.
+
+Por eso busco dialogar con un grupo con experiencia territorial y geoespacial para definir un caso aplicado sólido. La colaboración inicial podría orientarse a validar tres puntos:
+
+\begin{enumerate}
+    \item si el problema de aprender desde señales agregadas dialoga con las líneas del grupo;
+    \item qué caso aplicado podría ser más pertinente según los datos y experiencia disponibles;
+    \item si tendría sentido explorar una propuesta posdoctoral con una combinación de metodología, percepción remota y validación territorial.
+\end{enumerate}
+
+\section*{Cierre}
+
+La colaboración que busco no parte de reemplazar la experiencia de los grupos de percepción remota o geografía. Parte de aportar una herramienta metodológica para un problema que esos grupos enfrentan con frecuencia: aprovechar datos valiosos pero imperfectamente alineados en escala, tiempo y semántica, y convertirlos en inferencia local verificable.
+
+\end{document}

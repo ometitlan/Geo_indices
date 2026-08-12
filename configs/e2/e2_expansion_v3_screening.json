@@ -1,0 +1,53 @@
+{
+  "version": "e2_expansion_v3_screening",
+  "description": "Massive candidate screening for E2. First export a CSV with NLCD proportions, then select only useful AOIs for NAIP + NLCD raw export.",
+  "drive_folder": "HACK_E2_EXPANSION_V3_SCREEN",
+  "raw_drive_folder": "HACK_E2_EXPANSION_V3_RAW",
+  "screen_description": "e2_expansion_v3_candidates_nlcd_screen",
+  "batch_prefix": "expansion_v3",
+  "batch_size": 12,
+  "candidate_half_size_deg": 0.0045,
+  "candidate_points_per_class": 300,
+  "target_selected_per_class": 60,
+  "random_seed": 20260624,
+  "naip_start": "2020-01-01",
+  "naip_end": "2023-12-31",
+  "classes": [
+    {
+      "name": "tree",
+      "code": 0,
+      "min_target_prop": 0.70,
+      "min_naip_count": 1
+    },
+    {
+      "name": "low_vegetation",
+      "code": 1,
+      "min_target_prop": 0.70,
+      "min_naip_count": 1
+    },
+    {
+      "name": "crop",
+      "code": 2,
+      "min_target_prop": 0.70,
+      "min_naip_count": 1
+    },
+    {
+      "name": "barren",
+      "code": 3,
+      "min_target_prop": 0.45,
+      "min_naip_count": 1
+    },
+    {
+      "name": "water",
+      "code": 4,
+      "min_target_prop": 0.70,
+      "min_naip_count": 1
+    },
+    {
+      "name": "urban",
+      "code": 5,
+      "min_target_prop": 0.70,
+      "min_naip_count": 1
+    }
+  ]
+}

@@ -1,0 +1,385 @@
+{
+  "version": "e2_expansion_regions_v2",
+  "description": "Region catalog for broad visual diversity across the six E2 classes. Export NAIP plus NLCD raw and derive taxonomies locally.",
+  "drive_folder": "HACK_E2_EXPANSION_RAW",
+  "batch_prefix": "expansion_v2",
+  "batch_size": 12,
+  "regions": [
+    {
+      "key": "tree_appalachian_pa",
+      "target_class": "tree",
+      "visual_subtype": "appalachian_mixed_deciduous",
+      "bbox": [-78.10000, 41.20000, -78.07000, 41.23000],
+      "priority": 1,
+      "notes": "Bosque mixto del noreste; textura y fenologia distinta a bosques del oeste."
+    },
+    {
+      "key": "tree_ozark_mo",
+      "target_class": "tree",
+      "visual_subtype": "ozark_hardwood_forest",
+      "bbox": [-91.27000, 37.15000, -91.24000, 37.18000],
+      "priority": 1,
+      "notes": "Bosque templado interior con relieve; contraste contra low vegetation y agua pequena."
+    },
+    {
+      "key": "tree_olympic_wa",
+      "target_class": "tree",
+      "visual_subtype": "pacific_northwest_conifer",
+      "bbox": [-123.75000, 47.78000, -123.72000, 47.81000],
+      "priority": 1,
+      "notes": "Coniferas humedas del noroeste; textura densa y oscura."
+    },
+    {
+      "key": "tree_rocky_mountain_co",
+      "target_class": "tree",
+      "visual_subtype": "montane_conifer",
+      "bbox": [-105.65000, 39.59000, -105.62000, 39.62000],
+      "priority": 1,
+      "notes": "Bosque montano con claros y sombras; hard negative con barren rocoso."
+    },
+    {
+      "key": "tree_pine_barrens_nj",
+      "target_class": "tree",
+      "visual_subtype": "pine_barrens",
+      "bbox": [-74.62000, 39.80000, -74.59000, 39.83000],
+      "priority": 1,
+      "notes": "Pino bajo/arena; visualmente cercano a low vegetation y suelo claro."
+    },
+    {
+      "key": "tree_adirondack_ny",
+      "target_class": "tree",
+      "visual_subtype": "northeast_mixed_forest",
+      "bbox": [-74.16000, 44.08000, -74.13000, 44.11000],
+      "priority": 1,
+      "notes": "Bosque del noreste frio; distinta apariencia a Appalachia y costa oeste."
+    },
+    {
+      "key": "tree_sierra_nevada_ca",
+      "target_class": "tree",
+      "visual_subtype": "sierra_conifer",
+      "bbox": [-120.00000, 38.78000, -119.97000, 38.81000],
+      "priority": 1,
+      "notes": "Coniferas secas de Sierra Nevada; mezcla con roca y claros."
+    },
+    {
+      "key": "tree_upper_peninsula_mi",
+      "target_class": "tree",
+      "visual_subtype": "great_lakes_mixed_forest",
+      "bbox": [-88.65000, 46.43000, -88.62000, 46.46000],
+      "priority": 1,
+      "notes": "Bosque mixto cerca de los Grandes Lagos; humedad y textura distintas."
+    },
+    {
+      "key": "lowveg_texas_hill_country",
+      "target_class": "low_vegetation",
+      "visual_subtype": "dry_grass_shrub_mosaic",
+      "bbox": [-99.40000, 30.25000, -99.37000, 30.28000],
+      "priority": 1,
+      "notes": "Pastizal y matorral seco de Texas; hard negative con barren claro."
+    },
+    {
+      "key": "lowveg_sagebrush_id",
+      "target_class": "low_vegetation",
+      "visual_subtype": "sagebrush_steppe",
+      "bbox": [-114.05000, 43.02000, -114.02000, 43.05000],
+      "priority": 1,
+      "notes": "Sagebrush/steppe; separa vegetacion rala de suelo desnudo."
+    },
+    {
+      "key": "lowveg_great_basin_nv",
+      "target_class": "low_vegetation",
+      "visual_subtype": "great_basin_shrubland",
+      "bbox": [-116.70000, 39.10000, -116.67000, 39.13000],
+      "priority": 1,
+      "notes": "Matorral arido de Nevada; confusion esperada con barren."
+    },
+    {
+      "key": "lowveg_oklahoma_prairie",
+      "target_class": "low_vegetation",
+      "visual_subtype": "southern_prairie",
+      "bbox": [-97.35000, 36.35000, -97.32000, 36.38000],
+      "priority": 1,
+      "notes": "Pradera del sur; color y textura distintos a pastizal del norte."
+    },
+    {
+      "key": "lowveg_montana_grassland",
+      "target_class": "low_vegetation",
+      "visual_subtype": "northern_grassland",
+      "bbox": [-109.70000, 46.85000, -109.67000, 46.88000],
+      "priority": 1,
+      "notes": "Pastizal de Montana; parcelas grandes y vegetacion baja."
+    },
+    {
+      "key": "lowveg_california_chaparral",
+      "target_class": "low_vegetation",
+      "visual_subtype": "chaparral",
+      "bbox": [-117.12000, 34.25000, -117.09000, 34.28000],
+      "priority": 1,
+      "notes": "Chaparral mediterraneo; textura rugosa y sombras."
+    },
+    {
+      "key": "lowveg_new_mexico_shrubland",
+      "target_class": "low_vegetation",
+      "visual_subtype": "desert_shrubland",
+      "bbox": [-106.90000, 34.45000, -106.87000, 34.48000],
+      "priority": 1,
+      "notes": "Matorral desertico de Nuevo Mexico; hard negative con barren natural."
+    },
+    {
+      "key": "lowveg_florida_marsh_edge",
+      "target_class": "low_vegetation",
+      "visual_subtype": "wetland_herbaceous",
+      "bbox": [-81.05000, 28.05000, -81.02000, 28.08000],
+      "priority": 1,
+      "notes": "Vegetacion herbacea humeda; separa low vegetation de water."
+    },
+    {
+      "key": "crop_illinois_corn_soy",
+      "target_class": "crop",
+      "visual_subtype": "midwest_row_crop",
+      "bbox": [-88.70000, 40.25000, -88.67000, 40.28000],
+      "priority": 1,
+      "notes": "Maiz/soya del Midwest; patron regular de parcelas."
+    },
+    {
+      "key": "crop_minnesota_cropland",
+      "target_class": "crop",
+      "visual_subtype": "northern_row_crop",
+      "bbox": [-94.50000, 44.30000, -94.47000, 44.33000],
+      "priority": 1,
+      "notes": "Cultivo del norte; distinto color/fenologia a Iowa y Kansas."
+    },
+    {
+      "key": "crop_texas_panhandle_irrigated",
+      "target_class": "crop",
+      "visual_subtype": "semiarid_irrigated_fields",
+      "bbox": [-101.90000, 35.30000, -101.87000, 35.33000],
+      "priority": 1,
+      "notes": "Agricultura irrigada semiarida; bordes contra suelo desnudo."
+    },
+    {
+      "key": "crop_washington_columbia_basin",
+      "target_class": "crop",
+      "visual_subtype": "irrigated_columbia_basin",
+      "bbox": [-119.25000, 46.80000, -119.22000, 46.83000],
+      "priority": 1,
+      "notes": "Agricultura irrigada en zona arida; contraste fuerte con shrubland."
+    },
+    {
+      "key": "crop_mississippi_delta",
+      "target_class": "crop",
+      "visual_subtype": "delta_row_crop",
+      "bbox": [-90.90000, 33.85000, -90.87000, 33.88000],
+      "priority": 1,
+      "notes": "Cultivo de planicie aluvial; humedad/suelo distinto."
+    },
+    {
+      "key": "crop_california_rice_sacramento",
+      "target_class": "crop",
+      "visual_subtype": "rice_fields",
+      "bbox": [-121.85000, 39.00000, -121.82000, 39.03000],
+      "priority": 1,
+      "notes": "Arroz/campos inundables; hard negative con water y wetland."
+    },
+    {
+      "key": "crop_florida_sugarcane",
+      "target_class": "crop",
+      "visual_subtype": "sugarcane",
+      "bbox": [-80.70000, 26.65000, -80.67000, 26.68000],
+      "priority": 1,
+      "notes": "Cana de azucar de Florida; vegetacion agricola densa y humeda."
+    },
+    {
+      "key": "crop_idaho_potato_fields",
+      "target_class": "crop",
+      "visual_subtype": "intermountain_irrigated_crop",
+      "bbox": [-112.50000, 43.50000, -112.47000, 43.53000],
+      "priority": 1,
+      "notes": "Campos irrigados de Idaho; patrones y tonos distintos."
+    },
+    {
+      "key": "barren_badlands_sd",
+      "target_class": "barren",
+      "visual_subtype": "eroded_badlands",
+      "bbox": [-102.50000, 43.75000, -102.47000, 43.78000],
+      "priority": 1,
+      "notes": "Badlands erosionadas; barren natural con textura fuerte."
+    },
+    {
+      "key": "barren_petrified_forest_az",
+      "target_class": "barren",
+      "visual_subtype": "painted_desert_bare_ground",
+      "bbox": [-109.85000, 35.08000, -109.82000, 35.11000],
+      "priority": 1,
+      "notes": "Suelo desnudo colorido de Arizona; espectro distinto a salares."
+    },
+    {
+      "key": "barren_bentonite_wy",
+      "target_class": "barren",
+      "visual_subtype": "clay_badlands",
+      "bbox": [-107.95000, 44.45000, -107.92000, 44.48000],
+      "priority": 1,
+      "notes": "Arcillas/bentonita; barren claro con textura fina."
+    },
+    {
+      "key": "barren_volcanic_cinders_az",
+      "target_class": "barren",
+      "visual_subtype": "dark_volcanic_cinders",
+      "bbox": [-111.52000, 35.35000, -111.49000, 35.38000],
+      "priority": 1,
+      "notes": "Ceniza/lava oscura; amplifica barren oscuro."
+    },
+    {
+      "key": "barren_lava_beds_ca",
+      "target_class": "barren",
+      "visual_subtype": "lava_field",
+      "bbox": [-121.55000, 41.70000, -121.52000, 41.73000],
+      "priority": 1,
+      "notes": "Campo volcanico; textura rocosa y sombras pequenas."
+    },
+    {
+      "key": "barren_long_island_sand_mine_ny",
+      "target_class": "barren",
+      "visual_subtype": "humid_region_sand_mine",
+      "bbox": [-72.85000, 40.92000, -72.82000, 40.95000],
+      "priority": 1,
+      "notes": "Suelo desnudo/mina de arena en region humeda; caso tipo Nueva York."
+    },
+    {
+      "key": "barren_texas_quarry",
+      "target_class": "barren",
+      "visual_subtype": "limestone_quarry",
+      "bbox": [-97.78000, 30.95000, -97.75000, 30.98000],
+      "priority": 1,
+      "notes": "Cantera/caliza en Texas; hard negative con urbano claro."
+    },
+    {
+      "key": "barren_oklahoma_gypsum_hills",
+      "target_class": "barren",
+      "visual_subtype": "gypsum_exposure",
+      "bbox": [-99.35000, 36.80000, -99.32000, 36.83000],
+      "priority": 1,
+      "notes": "Exposiciones claras de yeso/suelo desnudo; barren no desertico clasico."
+    },
+    {
+      "key": "water_colorado_reservoir",
+      "target_class": "water",
+      "visual_subtype": "mountain_reservoir",
+      "bbox": [-105.82000, 39.62000, -105.79000, 39.65000],
+      "priority": 1,
+      "notes": "Embalse en montana; agua oscura con sombras."
+    },
+    {
+      "key": "water_susquehanna_pa",
+      "target_class": "water",
+      "visual_subtype": "wide_river",
+      "bbox": [-76.90000, 40.43000, -76.87000, 40.46000],
+      "priority": 1,
+      "notes": "Rio ancho en Pennsylvania; agua turbia/riverina."
+    },
+    {
+      "key": "water_mississippi_mn",
+      "target_class": "water",
+      "visual_subtype": "river_lake_complex",
+      "bbox": [-93.55000, 45.18000, -93.52000, 45.21000],
+      "priority": 1,
+      "notes": "Rio/lago interior; bordes con vegetacion y suburbio."
+    },
+    {
+      "key": "water_gulf_marsh_tx",
+      "target_class": "water",
+      "visual_subtype": "coastal_marsh_water",
+      "bbox": [-94.75000, 29.35000, -94.72000, 29.38000],
+      "priority": 1,
+      "notes": "Agua costera y marisma; hard negative con herbaceous wetland."
+    },
+    {
+      "key": "water_finger_lakes_ny",
+      "target_class": "water",
+      "visual_subtype": "clear_inland_lake",
+      "bbox": [-76.95000, 42.58000, -76.92000, 42.61000],
+      "priority": 1,
+      "notes": "Lago interior del noreste; agua clara y borde agricola/bosque."
+    },
+    {
+      "key": "water_lake_ozarks_mo",
+      "target_class": "water",
+      "visual_subtype": "reservoir_complex_shore",
+      "bbox": [-92.70000, 38.15000, -92.67000, 38.18000],
+      "priority": 1,
+      "notes": "Embalse ramificado; muchas costas y mezcla con urbano/bosque."
+    },
+    {
+      "key": "water_snake_river_id",
+      "target_class": "water",
+      "visual_subtype": "river_irrigated_desert_edge",
+      "bbox": [-114.48000, 42.60000, -114.45000, 42.63000],
+      "priority": 1,
+      "notes": "Rio en zona arida; contraste con crop irrigado y suelo."
+    },
+    {
+      "key": "urban_portland_or",
+      "target_class": "urban",
+      "visual_subtype": "tree_rich_urban",
+      "bbox": [-122.70000, 45.51000, -122.67000, 45.54000],
+      "priority": 1,
+      "notes": "Urbano arbolado del noroeste; mezcla visual con tree."
+    },
+    {
+      "key": "urban_pittsburgh_pa",
+      "target_class": "urban",
+      "visual_subtype": "hilly_urban",
+      "bbox": [-80.02000, 40.43000, -79.99000, 40.46000],
+      "priority": 1,
+      "notes": "Urbano con relieve y rios; textura distinta a ciudades planas."
+    },
+    {
+      "key": "urban_st_louis_mo",
+      "target_class": "urban",
+      "visual_subtype": "midwest_urban_industrial",
+      "bbox": [-90.22000, 38.62000, -90.19000, 38.65000],
+      "priority": 1,
+      "notes": "Urbano/industrial con rio; hard negative con barren industrial."
+    },
+    {
+      "key": "urban_san_antonio_tx",
+      "target_class": "urban",
+      "visual_subtype": "south_texas_suburban",
+      "bbox": [-98.51000, 29.42000, -98.48000, 29.45000],
+      "priority": 1,
+      "notes": "Urbano de Texas; techos claros, suelo seco y vegetacion dispersa."
+    },
+    {
+      "key": "urban_orlando_fl",
+      "target_class": "urban",
+      "visual_subtype": "humid_suburban",
+      "bbox": [-81.39000, 28.52000, -81.36000, 28.55000],
+      "priority": 1,
+      "notes": "Suburbio humedo con lagos y arboles; contraste fuerte con urbano arido."
+    },
+    {
+      "key": "urban_detroit_mi",
+      "target_class": "urban",
+      "visual_subtype": "great_lakes_urban_industrial",
+      "bbox": [-83.12000, 42.35000, -83.09000, 42.38000],
+      "priority": 1,
+      "notes": "Urbano industrial del norte; separa urban de barren/agua."
+    },
+    {
+      "key": "urban_albuquerque_nm",
+      "target_class": "urban",
+      "visual_subtype": "desert_urban",
+      "bbox": [-106.66000, 35.07000, -106.63000, 35.10000],
+      "priority": 1,
+      "notes": "Ciudad arida; hard negative con barren y low vegetation."
+    },
+    {
+      "key": "urban_kansas_city_mo",
+      "target_class": "urban",
+      "visual_subtype": "midwest_suburban",
+      "bbox": [-94.60000, 39.08000, -94.57000, 39.11000],
+      "priority": 1,
+      "notes": "Suburbio/urbano del Midwest; otra textura de calles, arboles y techos."
+    }
+  ]
+}
