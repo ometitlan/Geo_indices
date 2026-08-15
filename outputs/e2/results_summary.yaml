@@ -30,14 +30,6 @@ experiments:
       dominant_accuracy: 0.8131070085
       mixed_chip_mae: 0.1122054412
 
-  - name: e2_6class_token_global_gate_pooler_e50
-    dataset: e2_reference_78regions
-    protocol: 5-fold geographic OOF
-    metrics:
-      mae: 0.06262
-      rmse: 0.18231
-      macro_pearson: 0.79075
-      mixed_chip_mae: 0.11477
 
   - name: e2_split_attention_6class_region801010_seed42_50ep
     dataset: e2_expanded_v3

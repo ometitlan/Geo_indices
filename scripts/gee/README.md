@@ -225,17 +225,11 @@ ni Drive.
 - Suelo: `soil_st_anthony_dunes_id`, `soil_great_sand_dunes_co`,
   `soil_coral_pink_dunes_ut`, `soil_kennecott_tailings_ut`.
 
-Despues de organizar los GeoTIFFs, reconstruye el manifest E1 y revisa el
-balance de targets:
-
-```bash
-python scripts/e1/build_e1_chip_manifest.py
-python scripts/e1/summarize_e1_manifest.py
-```
-
-Para preparar E1 con mas clases desde NLCD crudo:
+Después de organizar los GeoTIFF, construye y audita el manifest E2 de seis
+clases derivado de NLCD crudo:
 
 ```bash
 python scripts/e2/build_e2_multiclass_manifest.py --taxonomy e2_6class
-python scripts/e1/summarize_e1_manifest.py --manifest data/processed/e2/chips_e2_6class.jsonl
+python scripts/e2/audit_e2_manifest.py
+python scripts/e2/create_e2_region_split.py
 ```

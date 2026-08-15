@@ -1,0 +1,53 @@
+{
+  "name": "e4_naip_bagged_mlp_v1",
+  "description": "MLP pequeño entrenado con cuatro bolsas aleatorias de chips por tracto y época.",
+  "data": {
+    "chip_manifest": "data/processed/e4/naip_feature_dataset_2017_2022/chips.jsonl",
+    "chip_feature_dir": "data/processed/e4/features/naip_2017_2022_dinov3_vits14_pooler",
+    "tract_feature_dir": "data/processed/e4/features/naip_2017_2022_dinov3_mean_std_seed42",
+    "split_config": "configs/e4/e4_naip_county_split_seed42.json",
+    "reference_run_summary": "outputs/e4/runs/e4_naip_tract_comparison_v1/summary.json",
+    "target": "poverty_rate"
+  },
+  "sampling": {
+    "views_per_tract_per_epoch": 4,
+    "maximum_chips_per_view": 64,
+    "replacement": false,
+    "small_tract_policy": "use all available chips",
+    "refresh": "every epoch",
+    "tract_weighting": "exactly four views for every tract"
+  },
+  "model": {
+    "input": "mean_std",
+    "input_dim": 768,
+    "hidden_dim": 32,
+    "dropout": 0.3
+  },
+  "training": {
+    "seeds": [11, 23, 42, 67, 101],
+    "loss": "huber_on_standardized_target",
+    "huber_beta": 1.0,
+    "maximum_epochs": 150,
+    "minimum_epochs_to_run": 100,
+    "checkpoint_eligible_from_epoch": 1,
+    "batch_size": 32,
+    "learning_rate": 0.0001,
+    "weight_decay": 0.01,
+    "gradient_clip": 1.0,
+    "early_stopping_patience_after_minimum": 25,
+    "scheduler_patience": 10,
+    "scheduler_factor": 0.5,
+    "minimum_learning_rate": 0.000001,
+    "device": "auto"
+  },
+  "evaluation": {
+    "development_split": "validation",
+    "validation_aggregation": "all chips mean+std",
+    "metrics": ["mae", "rmse", "bias", "r2", "pearson", "spearman"],
+    "test_policy": "do not generate test predictions in this experiment"
+  },
+  "output": {
+    "runs_dir": "outputs/e4/runs",
+    "experiment_name": "e4_naip_bagged_mlp_v1"
+  }
+}

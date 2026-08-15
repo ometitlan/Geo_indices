@@ -1,0 +1,67 @@
+{
+  "name": "e4_naip_tract_comparison_v1",
+  "description": "Comparación formal de controles y MLP sobre features DINOv3 agregadas por tracto.",
+  "data": {
+    "feature_dir": "data/processed/e4/features/naip_2017_2022_dinov3_mean_std_seed42",
+    "split_config": "configs/e4/e4_naip_county_split_seed42.json",
+    "target": "poverty_rate",
+    "mean_feature_dimension": 384,
+    "mean_std_feature_dimension": 768
+  },
+  "protocol": {
+    "split_unit": "county_geoid",
+    "split_counts": {
+      "train": 555,
+      "validation": 70,
+      "test": 69
+    },
+    "normalization": "parameters fitted on train only",
+    "selection_metric": "mean validation MAE across seeds",
+    "test_policy": "evaluate after every candidate is trained and architecture is selected from validation only"
+  },
+  "models": {
+    "constant_train_mean": {
+      "type": "constant"
+    },
+    "dinov3_mean_linear": {
+      "type": "linear",
+      "input": "mean"
+    },
+    "dinov3_mean_std_linear": {
+      "type": "linear",
+      "input": "mean_std"
+    },
+    "dinov3_mean_std_mlp": {
+      "type": "mlp",
+      "input": "mean_std",
+      "hidden_dim": 128,
+      "dropout": 0.2
+    }
+  },
+  "training": {
+    "seeds": [11, 23, 42, 67, 101],
+    "loss": "huber_on_standardized_target",
+    "huber_beta": 1.0,
+    "epochs": 250,
+    "minimum_epochs_before_selection": 100,
+    "batch_size": 32,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.001,
+    "gradient_clip": 1.0,
+    "early_stopping_patience": 30,
+    "early_stopping_min_delta": 0.0001,
+    "scheduler_patience": 10,
+    "scheduler_factor": 0.5,
+    "minimum_learning_rate": 0.000001,
+    "device": "auto"
+  },
+  "evaluation": {
+    "metrics": ["mae", "rmse", "bias", "r2", "pearson", "spearman"],
+    "report_mean_and_standard_deviation_across_seeds": true,
+    "compare_against": "constant_train_mean"
+  },
+  "output": {
+    "runs_dir": "outputs/e4/runs",
+    "experiment_name": "e4_naip_tract_comparison_v1"
+  }
+}
