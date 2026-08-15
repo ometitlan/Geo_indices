@@ -26,7 +26,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.models.e1_vit import E1DinoV3ProportionModel, load_processor
+from src.models.dinov3 import DinoV3ProportionModel, load_processor
 
 
 DEFAULT_MANIFEST = PROJECT_ROOT / "data" / "processed" / "e2" / "chips_e2_6class.jsonl"
@@ -133,7 +133,7 @@ def main() -> None:
         by_naip_path[record["naip_path"]].append(index)
 
     processor = load_processor(model_dir)
-    model = E1DinoV3ProportionModel(
+    model = DinoV3ProportionModel(
         model_dir=model_dir,
         num_classes=len(class_names),
         feature_mode=args.feature_mode,

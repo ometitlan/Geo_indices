@@ -1,208 +1,229 @@
-# HACK Spectral Unmixing
+# Geo Indices
 
-Investigación de desmezcla de coberturas terrestres con supervisión débil. El
-proyecto usa imágenes aéreas NAIP de alta resolución como entrada y
-proporciones derivadas de NLCD como supervisión, sin requerir etiquetas
-pixel a pixel.
+Predicción de indicadores regionales a partir de imágenes aéreas de alta
+resolución. La línea activa asocia chips NAIP con tractos censales y estima la
+tasa de pobreza ACS mediante representaciones DINOv3 congeladas.
 
-La implementación actual utiliza un backbone DINOv3 ViT y estudia si sus
-tokens espaciales pueden explicar la composición de cada chip de 224 × 224
-píxeles en seis clases:
+La unidad estadística es el **tracto censal**, no el chip. Los chips son
+observaciones visuales contenidas en un tracto y comparten una sola etiqueta
+regional.
 
 ```text
-tree, low_vegetation, crop, barren, water, urban
+NAIP RGB
+  -> ventanas de 224 x 224 m dentro del tracto
+  -> DINOv3 congelado: embedding de 384 dimensiones por chip
+  -> agregación de una bolsa de chips del tracto
+  -> regresión de pobreza ACS
 ```
 
-## Panorama actual
+## Estado actual
 
-| Etapa | Objetivo | Estado |
+La base consolidada contiene:
+
+- 694 tractos;
+- 328 condados;
+- 75,982 chips NAIP;
+- 47 estados;
+- embeddings DINOv3 `float16` de dimensión 384;
+- split geográfico 555/70/69 tractos, agrupado por condado.
+
+Está en curso una expansión independiente de 200 tractos pertenecientes a 200
+condados nuevos. Su cuadrícula contiene 12,552 ventanas: 166 tractos alcanzan
+64 chips y los demás conservan entre 48 y 63 por limitaciones geométricas. El
+inventario STAC encontró cobertura NAIP para el 100% de las ventanas.
+
+Los datos y la descarga permanecen locales. Git contiene únicamente código,
+configuraciones, documentación y métricas compactas.
+
+## Qué se conserva de las líneas anteriores
+
+E2 estableció la base técnica que sigue siendo útil: taxonomía de seis clases,
+validación geográfica, extracción de tokens DINOv3 y comparación de
+arquitecturas para proporciones de cobertura terrestre.
+
+| Línea E2 | Protocolo | Resultado | Uso actual |
+|---|---|---:|---|
+| Tokens DINOv3 | 5-fold geográfico, 78 regiones | MAE OOF 0.06435 | baseline espacial |
+| Split-attention | 485 regiones | val MAE 0.04224 | cabeza eficiente sobre features |
+| Último bloque DINOv3 entrenable | 485 regiones | val MAE 0.04134 | mejor resultado exploratorio E2 |
+
+Los resultados de 485 regiones usan un test ya consultado y no justifican una
+afirmación final sin un holdout nuevo. E1 fue absorbido como infraestructura
+compartida y E3 fue retirado porque nunca pasó del diseño.
+
+## Arquitecturas evaluadas para el índice regional
+
+Todas reciben embeddings DINOv3 congelados. La función de costo se calcula una
+vez por tracto contra su `poverty_rate` ACS.
+
+| Arquitectura | Representación del tracto | Veredicto |
 |---|---|---|
-| E0 | Exportar NAIP/NLCD y comprobar alineación espacial | Completada |
-| E1 | Baseline de proporciones por chip con cuatro clases | Completada como referencia exploratoria |
-| E2 | Taxonomía multiclase, expansión geográfica y modelos con tokens DINOv3 | En desarrollo avanzado |
-| E3 | Predicción densa y superresolución débilmente supervisada | Diseñada, aún no implementada |
+| Constante de train | media del objetivo en train | control obligatorio |
+| Regresión lineal | media de embeddings | baseline interpretable |
+| Lineal | media + desviación estándar | no mejoró validación |
+| MLP 768 -> 128 -> 1 | media + desviación de todos los chips | sobreajuste |
+| **Bagged MLP 768 -> 32 -> 1** | cuatro bolsas aleatorias, hasta 64 chips por bolsa | **modelo vigente** |
+| Atención MIL de una cabeza | promedio ponderado aprendido | atención casi uniforme; no adoptada |
 
-E2 es la etapa activa. La base local actual contiene 24,785 chips de 485
-regiones. De ellas, 360 proceden de la expansión V3 seleccionada mediante un
-screening previo de NLCD. Los datos crudos, manifests generados, features y
-checkpoints no forman parte del repositorio.
+El bagged MLP usa cinco semillas, Huber sobre el objetivo estandarizado, mínimo
+100 épocas y selección exclusivamente por validación. Alcanzó:
 
-## Resultado de referencia
-
-La primera evaluación geográfica E2 sobre 78 regiones empleó cinco folds y un
-modelo token-only:
-
-| Métrica OOF | Valor |
-|---|---:|
-| MAE | 0.06435 |
-| RMSE | 0.18209 |
-| Pearson macro | 0.78865 |
-| Accuracy de clase dominante | 0.81311 |
-
-Las clases más estables fueron `water` y `urban`; los principales problemas
-fueron `barren`, `tree` y los chips mixtos. Las ablaciones posteriores
-mostraron que el contexto global mejora ligeramente el promedio, pero puede
-reducir la diversidad token-level necesaria para explicar mezclas.
-
-Con la base expandida de 485 regiones, el mejor checkpoint exploratorio hasta
-ahora corresponde a DINOv3 con el último bloque entrenable:
-
-| Split geográfico 80/10/10, seed 42 | MAE | Pearson macro |
+| Evaluación | MAE | Pearson |
 |---|---:|---:|
-| Validación | 0.04134 | 0.90094 |
-| Test exploratorio | 0.04549 | 0.91151 |
+| Validación, media de cinco semillas | 0.07974 | 0.48975 |
+| Test exploratorio | 0.07372 | 0.38083 |
 
-Este resultado no es todavía una conclusión final: falta repetir la evaluación
-con múltiples semillas o GroupKFold sobre la base expandida y reservar regiones
-nunca consultadas para una evaluación final. El resumen compacto versionado
-está en [`outputs/e2/results_summary.yaml`](outputs/e2/results_summary.yaml) y
-la interpretación completa en [`docs/experiments/`](docs/experiments/).
+La caída de Pearson confirma que el límite principal es el número y la
+diversidad de tractos independientes, no añadir una cabeza más compleja.
 
-## Flujo del proyecto
+## Manejo de datos
 
 ```text
-Google Earth Engine
-  └─ NAIP RGB + NLCD raw
-       └─ chips 224 × 224 y proporciones por chip
-            └─ DINOv3 ViT
-                 ├─ features globales
-                 ├─ tokens espaciales 14 × 14
-                 └─ CLS + 4 register tokens
-                      └─ cabeza de proporciones
-                           └─ evaluación geográfica
+data/raw/                  fuentes y píxeles locales
+  e4/census_2022/          ACS y TIGER/Line
+  e4/expansion_v1/         caché STAC y JPEG de la expansión
+
+data/processed/            tablas, manifests, auditorías y features
+  e4/expansion_v1/         selección y plan de 200 tractos
+  e4/features/             embeddings DINOv3 y agregados
+
+outputs/                    checkpoints, predicciones, métricas y figuras
+models/                     pesos locales del backbone
+configs/                    parámetros y asignaciones reproducibles
 ```
 
-NLCD es supervisión agregada y no ground truth espacial de alta resolución.
-Por ello, el acuerdo de tokens no debe interpretarse como exactitud de
-segmentación. Esa validación independiente corresponde a E3.
+`data/**`, `outputs/**`, pesos, PDFs y notebooks ejecutados están excluidos de
+Git. No se debe usar `git add -f` para incorporarlos.
 
-## Estructura
+### Reglas de integridad
 
-```text
-configs/              configuraciones y splits reproducibles
-data/                 datos locales; Git conserva solo su README
-docs/experiments/     bitácora, decisiones y figuras seleccionadas
-models/dinov3/        metadatos del backbone; pesos locales ignorados
-notebooks/            inspección visual y análisis exploratorio
-outputs/              artefactos locales; Git conserva solo resúmenes
-scripts/e0/           organización y validación inicial
-scripts/e1/           baseline chip-level
-scripts/e2/           dataset, features, entrenamiento y evaluación
-scripts/e3/           espacio reservado para predicción densa
-scripts/gee/          exportaciones para Google Earth Engine
-src/                  componentes reutilizables de datos, modelos y métricas
+1. ACS 2022 `B17001` define `poverty_rate = población bajo pobreza / universo`.
+2. TIGER/Line 2022 aporta el `tract_geoid` y la geometría.
+3. Cada ventana debe quedar al menos 90% dentro del tracto.
+4. Las ventanas no se solapan y un tracto usa un solo año NAIP.
+5. La extracción DINOv3 es congelada y no usa el objetivo.
+6. El split se construye después de integrar todos los tractos.
+7. Un condado completo pertenece a train, validation o test, nunca a varios.
+8. Normalizadores de features y objetivo se ajustan exclusivamente con train.
+9. La expansión invalida el split anterior: debe construirse uno nuevo.
+
+## Continuar desde el estado actual
+
+### 1. Comprobar la descarga de la expansión
+
+```powershell
+(Get-ChildItem data\raw\e4\expansion_v1\naip_chips -Recurse -Filter *.jpg).Count
 ```
+
+El total esperado es `12,552`. La descarga es reanudable:
+
+```powershell
+C:/ProgramData/Anaconda3/envs/pytorch/python.exe scripts/e4/download_e4_naip_chips.py `
+  --inventory data/processed/e4/expansion_v1/naip_stac_inventory.jsonl `
+  --output-root data/raw/e4/expansion_v1/naip_chips `
+  --output-manifest data/processed/e4/expansion_v1/naip_download_manifest.jsonl `
+  --output-audit data/processed/e4/expansion_v1/naip_download_audit.json `
+  --workers 2
+```
+
+### 2. Auditar antes de entrenar
+
+Comprobar integridad JPEG, brillo, contraste, duplicados y una muestra visual.
+El notebook fuente es
+[`notebooks/02_e4_spatial_index_audit.ipynb`](notebooks/02_e4_spatial_index_audit.ipynb).
+No se deben extraer embeddings hasta aprobar este control.
+
+### 3. Integrar la expansión
+
+La siguiente tarea de código es unir el manifiesto existente con
+`expansion_v1`, validar que no se repitan `tract_geoid`, `county_geoid` ni
+rutas, y congelar un nuevo manifiesto canónico. No se reutiliza el split
+555/70/69.
+
+### 4. Extraer embeddings
+
+```bash
+python scripts/e4/extract_e4_naip_pooler.py \
+  --manifest <nuevo_manifest_de_chips.jsonl> \
+  --output-dir <nuevo_directorio_de_features> \
+  --batch-size 64 \
+  --device cuda
+```
+
+### 5. Reconstruir split y controles
+
+Actualizar las rutas de
+[`configs/e4/e4_naip_county_split_seed42.json`](configs/e4/e4_naip_county_split_seed42.json)
+y ejecutar:
+
+```bash
+python scripts/e4/build_e4_county_split.py
+python scripts/e4/aggregate_e4_naip_tract_features.py
+python scripts/e4/run_e4_naip_tract_comparison.py --check-only
+```
+
+### 6. Reentrenar el modelo vigente
+
+Actualizar las rutas en
+[`configs/e4/e4_naip_bagged_mlp_v1.json`](configs/e4/e4_naip_bagged_mlp_v1.json)
+y ejecutar:
+
+```bash
+python scripts/e4/train_e4_naip_bagged_mlp.py --check-only
+python scripts/e4/train_e4_naip_bagged_mlp.py \
+  --config configs/e4/e4_naip_bagged_mlp_v1.json
+```
+
+El test nuevo sólo se abre después de congelar arquitectura, semillas y regla
+de checkpoint usando train/validation.
 
 ## Instalación
-
-Se recomienda Conda:
 
 ```bash
 conda env create -f environment.yml
 conda activate agro-vit
+pip install -r scripts/e4/requirements.txt
 ```
 
-Los pesos DINOv3 deben colocarse localmente en:
+Los pesos DINOv3 se colocan localmente en:
 
 ```text
 models/dinov3/dinov3-ViT-L14-tiny/
 ```
 
-Los archivos `*.safetensors` están excluidos de Git. El acceso y la licencia
-del modelo deben gestionarse por separado.
-
-## Reproducción por etapas
-
-### E0: organizar exportaciones de Earth Engine
-
-El script de exportación inicial está en
-[`scripts/gee/e0_export_naip_nlcd.js`](scripts/gee/e0_export_naip_nlcd.js).
-Después de descargar los GeoTIFF:
-
-```bash
-python scripts/e0/organize_gee_e0_exports.py --source <directorio_descargas>
-```
-
-La estructura local esperada es:
+## Estructura pública
 
 ```text
-data/raw/e0/<region>/naip.tif
-data/raw/e0/<region>/nlcd_raw.tif
+configs/e2/       configuración de la base de cobertura terrestre
+configs/e4/       split, controles y bagged MLP regional
+scripts/e0/       organización inicial de exportaciones
+scripts/e2/       pipeline DINOv3 de proporciones de cobertura
+scripts/e4/       adquisición regional, features y modelos de pobreza
+scripts/gee/      exportaciones de Google Earth Engine
+src/              componentes compartidos de datos, modelos y pérdidas
+docs/             método E4 y evidencia técnica seleccionada de E2
+notebooks/        inspecciones reproducibles sin datos pesados
 ```
 
-### E2: construir y auditar el manifest
+## Documentación
 
-```bash
-python scripts/e2/build_e2_multiclass_manifest.py --taxonomy e2_6class
-python scripts/e2/audit_e2_manifest.py
-python scripts/e2/create_e2_region_split.py
-```
+- [`docs/e4_geo_indices_method.md`](docs/e4_geo_indices_method.md): definición metodológica, datos y límites de E4.
+- [`docs/experiments/e2_dataset_taxonomy.md`](docs/experiments/e2_dataset_taxonomy.md): taxonomía de seis clases.
+- [`docs/experiments/e2_token_groupkfold_v1.md`](docs/experiments/e2_token_groupkfold_v1.md): validación geográfica E2.
+- [`docs/experiments/e2_expanded_dataset_models.md`](docs/experiments/e2_expanded_dataset_models.md): expansión a 485 regiones.
+- [`scripts/e4/README.md`](scripts/e4/README.md): referencia técnica de comandos E4.
 
-### E2: extraer tokens DINOv3
+## Limitaciones
 
-```bash
-python scripts/e2/extract_e2_token_features.py --device cuda
-python scripts/e2/extract_e2_special_tokens.py --device cuda
-```
-
-### E2: entrenar la cabeza split-attention
-
-```bash
-python scripts/e2/train_e2_split_attention_head.py \
-  --experiment-name <nombre_unico> \
-  --epochs 50 \
-  --balanced-sampler \
-  --device cuda
-```
-
-### E2: ajustar el último bloque de DINOv3
-
-```bash
-python scripts/e2/train_e2_dinov3_last_block.py \
-  --experiment-name <nombre_unico> \
-  --epochs 100 \
-  --balanced-sampler \
-  --device cuda
-```
-
-Cada experimento escribe en un directorio inmutable bajo `outputs/e2/`. Los
-resultados completos permanecen locales; solo se publica el resumen curado.
-
-## Documentación clave
-
-- [`docs/experiments/README.md`](docs/experiments/README.md): índice y estado de experimentos.
-- [`docs/experiments/e2_dataset_taxonomy.md`](docs/experiments/e2_dataset_taxonomy.md): taxonomías derivadas de NLCD.
-- [`docs/experiments/e2_token_groupkfold_v1.md`](docs/experiments/e2_token_groupkfold_v1.md): baseline token-level con cinco folds.
-- [`docs/experiments/e2_global_block_ablation_e50.md`](docs/experiments/e2_global_block_ablation_e50.md): ablación del contexto global.
-- [`docs/experiments/e2_expanded_dataset_models.md`](docs/experiments/e2_expanded_dataset_models.md): base de 485 regiones y corridas recientes.
-- [`docs/experiments/e3_dense_superresolution.md`](docs/experiments/e3_dense_superresolution.md): alcance previsto para E3.
-
-## Política de versionado
-
-El repositorio incluye código, configuraciones, documentación, notebooks sin
-salidas y métricas compactas. Permanecen locales:
-
-- GeoTIFF y demás datos crudos;
-- manifests y arrays de features;
-- pesos DINOv3 y checkpoints;
-- predicciones, logs y snapshots de cada corrida;
-- artículos, reportes y presentaciones PDF;
-- figuras regenerables dentro de `outputs/`.
-
-No se debe usar `git add -f` para incorporar estos artefactos.
-
-## Limitaciones y siguiente paso
-
-1. Repetir los modelos recientes con GroupKFold o múltiples semillas sobre las
-   485 regiones.
-2. Mantener un conjunto geográfico final nunca consultado.
-3. Evaluar por separado chips puros y mixtos.
-4. Añadir validación espacial independiente antes de afirmar segmentación.
-5. Implementar E3 con baselines CNN/U-Net y un decoder de tokens DINOv3.
+- La pobreza ACS es una propiedad regional y no una etiqueta visual por chip.
+- Correlación no implica causalidad ni permite inferencias individuales.
+- NAIP y ACS no siempre representan exactamente el mismo año.
+- El test actual de 69 tractos ya es exploratorio.
+- La expansión de tractos debe evaluarse con un holdout por condado nuevo.
 
 ## Autores
 
 - Leonardo Jiménez Martínez (`metamatematico`)
 - Mario Mercado Sánchez (`ometitlan`)
 
-Distribuido bajo la licencia MIT. Véase [`LICENSE`](LICENSE).
+Licencia MIT. Véase [`LICENSE`](LICENSE).

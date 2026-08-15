@@ -199,7 +199,7 @@ def snapshot_training_source(destination: Path) -> None:
         Path("scripts/e2/extract_e2_token_features.py"),
         Path("src/data/e2_features.py"),
         Path("src/models/e2_token_head.py"),
-        Path("src/models/e1_vit.py"),
+        Path("src/models/dinov3.py"),
         Path("src/training/e2_losses.py"),
         Path("src/evaluation/e2_reports.py"),
     ]

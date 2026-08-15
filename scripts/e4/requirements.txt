@@ -1,0 +1,13 @@
+numpy>=1.24
+pandas>=1.5
+matplotlib>=3.6
+requests>=2.31,<3
+rasterio>=1.4,<2
+shapely>=2,<3
+pyshp>=2.3,<3
+Pillow>=9,<13
+nbformat>=5.9,<6
+nbclient>=0.9,<1
+ipykernel>=6.0
+torch>=2.5,<3
+transformers>=4.57,<5

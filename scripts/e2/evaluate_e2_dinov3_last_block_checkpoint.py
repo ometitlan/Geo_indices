@@ -24,7 +24,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 from src.evaluation.e2_reports import save_metrics, write_experiment_summary  # noqa: E402
-from src.models.e1_vit import load_processor  # noqa: E402
+from src.models.dinov3 import load_processor  # noqa: E402
 from src.training.e2_losses import JensenShannonRMSEProportionLoss  # noqa: E402
 from train_e2_dinov3_last_block import (  # noqa: E402
     E2DinoV3LastBlockProportionModel,

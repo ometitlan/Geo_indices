@@ -45,7 +45,7 @@ from src.evaluation.e2_reports import (  # noqa: E402
     save_metrics,
     write_experiment_summary,
 )
-from src.models.e1_vit import load_processor  # noqa: E402
+from src.models.dinov3 import load_processor  # noqa: E402
 from src.models.e2_split_attention_head import E2SplitAttentionProportionModel  # noqa: E402
 from src.training.e2_losses import JensenShannonRMSEProportionLoss  # noqa: E402
 
@@ -417,7 +417,7 @@ def snapshot_training_source(destination: Path) -> None:
     relative_paths = [
         Path("scripts/e2/train_e2_dinov3_last_block.py"),
         Path("src/models/e2_split_attention_head.py"),
-        Path("src/models/e1_vit.py"),
+        Path("src/models/dinov3.py"),
         Path("src/training/e2_losses.py"),
         Path("src/evaluation/e2_reports.py"),
     ]

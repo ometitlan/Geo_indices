@@ -6,7 +6,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from src.models.e1_vit import build_proportion_head
+from src.models.dinov3 import build_proportion_head
 
 
 class E2CachedFeatureProportionModel(nn.Module):
